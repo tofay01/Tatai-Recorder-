@@ -50,7 +50,7 @@ class SettingsRepository(private val context: Context) {
             } ?: AudioSourceMode.NONE,
             countdown = prefs[Keys.COUNTDOWN]?.let { name ->
                 CountdownOption.entries.find { it.name == name }
-            } ?: CountdownOption.THREE,
+            } ?: CountdownOption.FIVE,
             customTreeUri = prefs[Keys.CUSTOM_TREE_URI],
             customFolderName = prefs[Keys.CUSTOM_FOLDER_NAME]
         )

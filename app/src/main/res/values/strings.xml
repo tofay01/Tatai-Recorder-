@@ -99,4 +99,11 @@
     <string name="cd_folder_icon">Save folder</string>
     <string name="cd_delete_icon">Delete video</string>
     <string name="cd_share_icon">Share video</string>
+    <!-- Floating Top-Right Recording HUD & Overlay Permission -->
+    <string name="hud_recording_label">Recording</string>
+    <string name="hud_stop_label">Stop</string>
+    <string name="overlay_dialog_title">Show Floating Recording Indicator</string>
+    <string name="overlay_dialog_message">Allow Tatai Recorder to display the red Recording &amp; Stop indicator in the top-right corner over other TV apps and channels.</string>
+    <string name="overlay_dialog_grant">Allow Floating HUD</string>
+    <string name="overlay_dialog_skip">Continue Without Overlay</string>
 </resources>

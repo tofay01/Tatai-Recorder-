@@ -26,9 +26,12 @@ import com.example.recorder.ScreenRecordService
 import com.example.util.withAppLanguage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
@@ -68,6 +71,9 @@ class RecorderViewModel(application: Application) : AndroidViewModel(application
 
     private val _playingVideo = MutableStateFlow<RecordedVideo?>(null)
     val playingVideo: StateFlow<RecordedVideo?> = _playingVideo.asStateFlow()
+
+    private val _minimizeAppEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val minimizeAppEvents: SharedFlow<Unit> = _minimizeAppEvents.asSharedFlow()
 
     private var countdownJob: Job? = null
 
@@ -158,6 +164,7 @@ class RecorderViewModel(application: Application) : AndroidViewModel(application
             }
         }
         ContextCompat.startForegroundService(appContext, serviceIntent)
+        _minimizeAppEvents.tryEmit(Unit)
     }
 
     fun pauseOrResumeRecording() {

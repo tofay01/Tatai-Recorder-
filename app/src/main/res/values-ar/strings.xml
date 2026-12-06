@@ -99,4 +99,11 @@
     <string name="cd_folder_icon">مجلد الحفظ</string>
     <string name="cd_delete_icon">حذف الفيديو</string>
     <string name="cd_share_icon">مشاركة الفيديو</string>
+    <!-- Floating Top-Right Recording HUD & Overlay Permission -->
+    <string name="hud_recording_label">Recording</string>
+    <string name="hud_stop_label">Stop</string>
+    <string name="overlay_dialog_title">إظهار زر التسجيل العائم</string>
+    <string name="overlay_dialog_message">اسمح لتطبيق Tatai Recorder بإظهار الدائرة الحمراء Recording وزر Stop في أعلى يمين الشاشة فوق التطبيقات والقنوات أثناء التسجيل.</string>
+    <string name="overlay_dialog_grant">تفعيل الظهور فوق التطبيقات</string>
+    <string name="overlay_dialog_skip">متابعة التسجيل مباشرة</string>
 </resources>

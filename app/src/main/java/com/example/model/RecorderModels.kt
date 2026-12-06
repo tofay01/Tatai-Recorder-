@@ -44,7 +44,7 @@ data class RecordingSettings(
     val frameRate: FrameRate = FrameRate.FPS_30,
     val bitrate: VideoBitrate = VideoBitrate.MEDIUM_8M,
     val audioMode: AudioSourceMode = AudioSourceMode.NONE,
-    val countdown: CountdownOption = CountdownOption.THREE,
+    val countdown: CountdownOption = CountdownOption.FIVE,
     val customTreeUri: String? = null,
     val customFolderName: String? = null
 )

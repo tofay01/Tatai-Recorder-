@@ -1,14 +1,23 @@
 package com.example.ui
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,14 +38,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.outlined.FiberManualRecord
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -48,6 +60,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -59,7 +72,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -68,6 +83,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,6 +93,7 @@ import com.example.model.AudioSourceMode
 import com.example.model.RecordedVideo
 import com.example.recorder.RecorderStatus
 import com.example.ui.components.TvFocusableSurface
+import com.example.ui.components.formatDurationSeconds
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.StudioScreen
@@ -84,6 +101,7 @@ import com.example.ui.screens.VideoPlayerOverlay
 import com.example.ui.theme.BrightGoldFocus
 import com.example.ui.theme.GoldOuterHalo
 import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.RecordCrimson
 import com.example.util.resolveLayoutDirection
 import com.example.util.withAppLanguage
 
@@ -107,12 +125,20 @@ fun TvRecorderApp(
     val playingVideo by viewModel.playingVideo.collectAsStateWithLifecycle()
 
     var currentDestination by rememberSaveable { mutableStateOf(TvDestination.STUDIO) }
+    var showOverlayDialog by remember { mutableStateOf(false) }
+    var overlayPromptSkipped by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(snackbarMessage) {
         val msg = snackbarMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(msg)
         viewModel.clearSnackbar()
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.minimizeAppEvents.collect {
+            (activityContext as? Activity)?.moveTaskToBack(true)
+        }
     }
 
     // Back button returns from secondary screens to Studio
@@ -124,7 +150,7 @@ fun TvRecorderApp(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
         val data = result.data
-        if (result.resultCode == android.app.Activity.RESULT_OK && data != null) {
+        if (result.resultCode == Activity.RESULT_OK && data != null) {
             viewModel.onMediaProjectionGranted(result.resultCode, data)
         } else {
             viewModel.onMediaProjectionDenied()
@@ -136,15 +162,30 @@ fun TvRecorderApp(
         mediaProjectionLauncher.launch(manager.createScreenCaptureIntent())
     }
 
+    val overlayPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        overlayPromptSkipped = true
+        launchMediaProjectionPrompt()
+    }
+
     val micPermissionForRecordingLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            launchMediaProjectionPrompt()
+            if (!Settings.canDrawOverlays(activityContext) && !overlayPromptSkipped) {
+                showOverlayDialog = true
+            } else {
+                launchMediaProjectionPrompt()
+            }
         } else {
             viewModel.showMessage(localizedContext.getString(R.string.msg_mic_permission_needed))
             viewModel.setAudioMode(AudioSourceMode.NONE)
-            launchMediaProjectionPrompt()
+            if (!Settings.canDrawOverlays(activityContext) && !overlayPromptSkipped) {
+                showOverlayDialog = true
+            } else {
+                launchMediaProjectionPrompt()
+            }
         }
     }
 
@@ -161,11 +202,12 @@ fun TvRecorderApp(
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) {
-        // Proceed with recording prompt regardless of notification choice
         if (settings.audioMode == AudioSourceMode.MICROPHONE &&
             ContextCompat.checkSelfPermission(activityContext, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
         ) {
             micPermissionForRecordingLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        } else if (!Settings.canDrawOverlays(activityContext) && !overlayPromptSkipped) {
+            showOverlayDialog = true
         } else {
             launchMediaProjectionPrompt()
         }
@@ -188,6 +230,10 @@ fun TvRecorderApp(
             ContextCompat.checkSelfPermission(activityContext, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
         ) {
             micPermissionForRecordingLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        if (!Settings.canDrawOverlays(activityContext) && !overlayPromptSkipped) {
+            showOverlayDialog = true
             return
         }
         launchMediaProjectionPrompt()
@@ -460,7 +506,175 @@ fun TvRecorderApp(
                 onClose = { viewModel.closePlayer() }
             )
         }
+
+        // Physical Top-Right Floating HUD inside the app while recording/paused
+        if (runtimeState.status == RecorderStatus.RECORDING ||
+            runtimeState.status == RecorderStatus.PAUSED
+        ) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Box(
+                    contentAlignment = Alignment.TopEnd,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(top = 16.dp, end = 20.dp)
+                ) {
+                    TopRightRecordingHud(
+                        elapsedSeconds = runtimeState.elapsedSeconds,
+                        isPaused = runtimeState.status == RecorderStatus.PAUSED,
+                        onStopClick = { viewModel.stopRecording() }
+                    )
+                }
+            }
+        }
+
+        if (showOverlayDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    showOverlayDialog = false
+                    overlayPromptSkipped = true
+                    launchMediaProjectionPrompt()
+                },
+                title = {
+                    Text(
+                        text = stringResource(R.string.overlay_dialog_title),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
+                text = {
+                    Text(
+                        text = stringResource(R.string.overlay_dialog_message),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                },
+                confirmButton = {
+                    TvFocusableSurface(
+                        onClick = {
+                            showOverlayDialog = false
+                            val opened = runCatching {
+                                val intent = Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:${activityContext.packageName}")
+                                )
+                                overlayPermissionLauncher.launch(intent)
+                            }.isSuccess
+                            if (!opened) {
+                                overlayPromptSkipped = true
+                                launchMediaProjectionPrompt()
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        containerColor = LuxuryGold,
+                        focusedContainerColor = BrightGoldFocus,
+                        modifier = Modifier.testTag("grant_overlay_button")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.overlay_dialog_grant),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                    }
+                },
+                dismissButton = {
+                    TvFocusableSurface(
+                        onClick = {
+                            showOverlayDialog = false
+                            overlayPromptSkipped = true
+                            launchMediaProjectionPrompt()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.testTag("skip_overlay_button")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.overlay_dialog_skip),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                    }
+                }
+            )
+        }
     }
+    }
+}
+
+@Composable
+private fun TopRightRecordingHud(
+    elapsedSeconds: Long,
+    isPaused: Boolean,
+    onStopClick: () -> Unit
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "hud_pulse")
+    val dotAlpha by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(650),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "hud_dot_alpha"
+    )
+
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        border = BorderStroke(2.dp, LuxuryGold),
+        tonalElevation = 10.dp
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(RecordCrimson)
+                    .alpha(if (isPaused) 0.45f else dotAlpha)
+            )
+            Text(
+                text = stringResource(R.string.hud_recording_label),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = formatDurationSeconds(elapsedSeconds),
+                style = MaterialTheme.typography.labelMedium,
+                color = BrightGoldFocus
+            )
+            TvFocusableSurface(
+                onClick = onStopClick,
+                shape = RoundedCornerShape(50),
+                containerColor = RecordCrimson,
+                focusedContainerColor = RecordCrimson,
+                modifier = Modifier.testTag("top_right_stop_button")
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Stop,
+                        contentDescription = stringResource(R.string.cd_stop_icon),
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.hud_stop_label),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
+        }
     }
 }
 
