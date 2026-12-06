@@ -507,19 +507,19 @@ fun TvRecorderApp(
             )
         }
 
-        // Physical Top-Right Floating HUD inside the app while recording/paused
+        // Physical Top-Left Ultra-Transparent Floating HUD inside the app while recording/paused
         if (runtimeState.status == RecorderStatus.RECORDING ||
             runtimeState.status == RecorderStatus.PAUSED
         ) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Box(
-                    contentAlignment = Alignment.TopEnd,
+                    contentAlignment = Alignment.TopStart,
                     modifier = Modifier
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .padding(top = 16.dp, end = 20.dp)
+                        .padding(top = 14.dp, start = 16.dp)
                 ) {
-                    TopRightRecordingHud(
+                    TopLeftRecordingHud(
                         elapsedSeconds = runtimeState.elapsedSeconds,
                         isPaused = runtimeState.status == RecorderStatus.PAUSED,
                         onStopClick = { viewModel.stopRecording() }
@@ -603,14 +603,14 @@ fun TvRecorderApp(
 }
 
 @Composable
-private fun TopRightRecordingHud(
+private fun TopLeftRecordingHud(
     elapsedSeconds: Long,
     isPaused: Boolean,
     onStopClick: () -> Unit
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "hud_pulse")
     val dotAlpha by infiniteTransition.animateFloat(
-        initialValue = 1f,
+        initialValue = 0.95f,
         targetValue = 0.3f,
         animationSpec = infiniteRepeatable(
             animation = tween(650),
@@ -621,56 +621,56 @@ private fun TopRightRecordingHud(
 
     Surface(
         shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-        border = BorderStroke(2.dp, LuxuryGold),
-        tonalElevation = 10.dp
+        color = Color.Black.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+        tonalElevation = 0.dp
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(12.dp)
+                    .size(10.dp)
                     .clip(CircleShape)
-                    .background(RecordCrimson)
-                    .alpha(if (isPaused) 0.45f else dotAlpha)
+                    .background(RecordCrimson.copy(alpha = 0.85f))
+                    .alpha(if (isPaused) 0.35f else dotAlpha)
             )
             Text(
                 text = stringResource(R.string.hud_recording_label),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = Color.White.copy(alpha = 0.72f)
             )
             Text(
                 text = formatDurationSeconds(elapsedSeconds),
-                style = MaterialTheme.typography.labelMedium,
-                color = BrightGoldFocus
+                style = MaterialTheme.typography.labelSmall,
+                color = BrightGoldFocus.copy(alpha = 0.75f)
             )
             TvFocusableSurface(
                 onClick = onStopClick,
                 shape = RoundedCornerShape(50),
-                containerColor = RecordCrimson,
-                focusedContainerColor = RecordCrimson,
-                modifier = Modifier.testTag("top_right_stop_button")
+                containerColor = RecordCrimson.copy(alpha = 0.18f),
+                focusedContainerColor = RecordCrimson.copy(alpha = 0.65f),
+                modifier = Modifier.testTag("top_left_stop_button")
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Stop,
                         contentDescription = stringResource(R.string.cd_stop_icon),
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
+                        tint = Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.hud_stop_label),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White.copy(alpha = 0.85f)
                     )
                 }
             }

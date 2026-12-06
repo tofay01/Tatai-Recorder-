@@ -116,21 +116,8 @@ class RecorderViewModel(application: Application) : AndroidViewModel(application
 
     fun onMediaProjectionGranted(resultCode: Int, data: Intent) {
         val currentSettings = settings.value
-        val countdownSec = currentSettings.countdown.seconds
         countdownJob?.cancel()
-
-        if (countdownSec <= 0) {
-            startRecordingService(resultCode, data, currentSettings)
-            return
-        }
-
-        countdownJob = viewModelScope.launch {
-            for (remaining in countdownSec downTo 1) {
-                RecordingStateHolder.setCountdown(remaining)
-                delay(1000L)
-            }
-            startRecordingService(resultCode, data, settings.value)
-        }
+        startRecordingService(resultCode, data, currentSettings)
     }
 
     fun onMediaProjectionDenied() {
@@ -140,9 +127,10 @@ class RecorderViewModel(application: Application) : AndroidViewModel(application
     fun cancelCountdown() {
         countdownJob?.cancel()
         countdownJob = null
-        if (runtimeState.value.status == RecorderStatus.COUNTDOWN) {
-            RecordingStateHolder.setIdleWithError(null)
+        val intent = Intent(appContext, ScreenRecordService::class.java).apply {
+            action = ScreenRecordService.ACTION_CANCEL_COUNTDOWN
         }
+        appContext.startService(intent)
     }
 
     private fun startRecordingService(
@@ -159,6 +147,7 @@ class RecorderViewModel(application: Application) : AndroidViewModel(application
             putExtra(ScreenRecordService.EXTRA_BITRATE, config.bitrate.bps)
             putExtra(ScreenRecordService.EXTRA_AUDIO_MODE, config.audioMode.name)
             putExtra(ScreenRecordService.EXTRA_LANGUAGE, config.language.name)
+            putExtra(ScreenRecordService.EXTRA_COUNTDOWN_SECONDS, config.countdown.seconds)
             if (!config.customTreeUri.isNullOrBlank()) {
                 putExtra(ScreenRecordService.EXTRA_TREE_URI, config.customTreeUri)
             }

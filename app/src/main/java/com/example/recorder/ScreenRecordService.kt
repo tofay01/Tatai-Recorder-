@@ -24,6 +24,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
@@ -55,6 +56,7 @@ class ScreenRecordService : Service() {
         const val ACTION_PAUSE = "com.example.recorder.ACTION_PAUSE"
         const val ACTION_RESUME = "com.example.recorder.ACTION_RESUME"
         const val ACTION_STOP = "com.example.recorder.ACTION_STOP"
+        const val ACTION_CANCEL_COUNTDOWN = "com.example.recorder.ACTION_CANCEL_COUNTDOWN"
 
         const val EXTRA_RESULT_CODE = "extra_result_code"
         const val EXTRA_DATA_INTENT = "extra_data_intent"
@@ -64,6 +66,7 @@ class ScreenRecordService : Service() {
         const val EXTRA_AUDIO_MODE = "extra_audio_mode"
         const val EXTRA_TREE_URI = "extra_tree_uri"
         const val EXTRA_LANGUAGE = "extra_language"
+        const val EXTRA_COUNTDOWN_SECONDS = "extra_countdown_seconds"
 
         private const val CHANNEL_ID = "tv_screen_record_channel"
         private const val SAVED_CHANNEL_ID = "tv_screen_saved_channel"
@@ -81,13 +84,18 @@ class ScreenRecordService : Service() {
     private var mediaRecorder: MediaRecorder? = null
     private var currentTarget: OutputRecordingTarget? = null
     private var timerJob: Job? = null
+    private var countdownJob: Job? = null
     private var elapsedSeconds: Long = 0L
     private var isPaused: Boolean = false
 
     private var windowManager: WindowManager? = null
     private var overlayRootView: LinearLayout? = null
     private var overlayDotView: View? = null
+    private var overlayLabelView: TextView? = null
     private var overlayTimerView: TextView? = null
+    private var overlayStopButton: TextView? = null
+    private var overlayPassButton: TextView? = null
+    private var overlayLayoutParams: WindowManager.LayoutParams? = null
     private var overlayDotBright: Boolean = true
 
     private val projectionCallback = object : MediaProjection.Callback() {
@@ -116,12 +124,22 @@ class ScreenRecordService : Service() {
             ACTION_PAUSE -> handlePause()
             ACTION_RESUME -> handleResume()
             ACTION_STOP -> stopRecordingInternal(fromSystemStop = false)
+            ACTION_CANCEL_COUNTDOWN -> cancelCountdownInternal()
         }
         return START_NOT_STICKY
     }
 
+    private fun cancelCountdownInternal() {
+        countdownJob?.cancel()
+        countdownJob = null
+        removeFloatingOverlay()
+        RecordingStateHolder.setIdleWithError(null)
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
     private fun handleStart(intent: Intent) {
-        if (mediaRecorder != null) return
+        if (mediaRecorder != null || countdownJob != null) return
 
         val langName = intent.getStringExtra(EXTRA_LANGUAGE) ?: AppLanguage.SYSTEM.name
         val appLanguage = AppLanguage.entries.find { it.name == langName } ?: AppLanguage.SYSTEM
@@ -143,7 +161,7 @@ class ScreenRecordService : Service() {
             return
         }
 
-        // Start foreground immediately BEFORE calling getMediaProjection (required on Android 14+)
+        // Start foreground immediately BEFORE countdown or getMediaProjection (required on Android 14+)
         val initialNotification = buildRecordingNotification(paused = false, elapsedSec = 0L)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
@@ -162,7 +180,49 @@ class ScreenRecordService : Service() {
         val audioModeName = intent.getStringExtra(EXTRA_AUDIO_MODE) ?: AudioSourceMode.NONE.name
         val audioMode = AudioSourceMode.entries.find { it.name == audioModeName } ?: AudioSourceMode.NONE
         val treeUri = intent.getStringExtra(EXTRA_TREE_URI)
+        val countdownSeconds = intent.getIntExtra(EXTRA_COUNTDOWN_SECONDS, 0).coerceAtLeast(0)
 
+        if (countdownSeconds > 0) {
+            countdownJob = serviceScope.launch {
+                showCountdownOverlay(countdownSeconds)
+                for (remaining in countdownSeconds downTo 1) {
+                    RecordingStateHolder.setCountdown(remaining)
+                    updateCountdownOverlay(remaining)
+                    delay(1000L)
+                }
+                countdownJob = null
+                beginCapture(
+                    resultCode = resultCode,
+                    dataIntent = dataIntent,
+                    resolution = resolution,
+                    fps = fps,
+                    bitrate = bitrate,
+                    audioMode = audioMode,
+                    treeUri = treeUri
+                )
+            }
+        } else {
+            beginCapture(
+                resultCode = resultCode,
+                dataIntent = dataIntent,
+                resolution = resolution,
+                fps = fps,
+                bitrate = bitrate,
+                audioMode = audioMode,
+                treeUri = treeUri
+            )
+        }
+    }
+
+    private fun beginCapture(
+        resultCode: Int,
+        dataIntent: Intent,
+        resolution: VideoResolution,
+        fps: Int,
+        bitrate: Int,
+        audioMode: AudioSourceMode,
+        treeUri: String?
+    ) {
         try {
             val projectionManager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             val projection = projectionManager.getMediaProjection(resultCode, dataIntent)
@@ -262,6 +322,8 @@ class ScreenRecordService : Service() {
     }
 
     private fun stopRecordingInternal(fromSystemStop: Boolean) {
+        countdownJob?.cancel()
+        countdownJob = null
         timerJob?.cancel()
         timerJob = null
 
@@ -323,6 +385,8 @@ class ScreenRecordService : Service() {
     }
 
     private fun cleanupOnFailure() {
+        countdownJob?.cancel()
+        countdownJob = null
         timerJob?.cancel()
         timerJob = null
         removeFloatingOverlay()
@@ -371,117 +435,299 @@ class ScreenRecordService : Service() {
         return (value * resources.displayMetrics.density).toInt()
     }
 
-    private fun showFloatingOverlay() {
+    private fun overlayType(): Int {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+    }
+
+    private fun buildOverlayContainer(
+        onBackPressed: (() -> Unit)? = null
+    ): LinearLayout {
+        return object : LinearLayout(this) {
+            override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
+                    onBackPressed?.invoke()
+                    return true
+                }
+                return super.dispatchKeyEvent(event)
+            }
+        }.apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setPadding(dp(10), dp(5), dp(8), dp(5))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(20).toFloat()
+                // Ultra-transparent background so underlying TV content remains clearly visible
+                setColor(Color.parseColor("#12000000"))
+                setStroke(dp(1), Color.parseColor("#26FFFFFF"))
+            }
+        }
+    }
+
+    private fun showCountdownOverlay(seconds: Int) {
         if (!Settings.canDrawOverlays(this)) return
-        if (overlayRootView != null) return
+        removeFloatingOverlay()
         try {
             val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
             windowManager = wm
 
-            val container = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                layoutDirection = View.LAYOUT_DIRECTION_LTR
-                setPadding(dp(14), dp(8), dp(10), dp(8))
+            val container = buildOverlayContainer()
+            val dot = View(this).apply {
                 background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = dp(24).toFloat()
-                    setColor(Color.parseColor("#EA14120D"))
-                    setStroke(dp(2), Color.parseColor("#FFF2B938"))
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.parseColor("#CCF2B938"))
                 }
-                elevation = dp(10).toFloat()
             }
+            container.addView(dot, LinearLayout.LayoutParams(dp(10), dp(10)).apply { marginEnd = dp(8) })
+            overlayDotView = dot
+
+            val timerView = TextView(this).apply {
+                text = localizedContext.getString(R.string.status_countdown, seconds)
+                setTextColor(Color.parseColor("#D9FFFBF0"))
+                textSize = 12f
+                setTypeface(Typeface.DEFAULT_BOLD)
+            }
+            container.addView(timerView)
+            overlayTimerView = timerView
+
+            val params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                overlayType(),
+                // Non-focusable during 5s countdown so user can navigate TV content first
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.TOP or Gravity.LEFT
+                x = dp(18)
+                y = dp(18)
+            }
+
+            wm.addView(container, params)
+            overlayRootView = container
+            overlayLayoutParams = params
+        } catch (_: Exception) {
+            overlayRootView = null
+        }
+    }
+
+    private fun updateCountdownOverlay(seconds: Int) {
+        overlayTimerView?.text = localizedContext.getString(R.string.status_countdown, seconds)
+    }
+
+    private fun showFloatingOverlay() {
+        if (!Settings.canDrawOverlays(this)) return
+        removeFloatingOverlay()
+        try {
+            val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+            windowManager = wm
+
+            val container = buildOverlayContainer(
+                onBackPressed = { setOverlayRemoteFocusable(false) }
+            )
 
             val redCircle = View(this).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#FFFF3B4E"))
+                    setColor(Color.parseColor("#E6FF3B4E"))
                 }
             }
-            val dotParams = LinearLayout.LayoutParams(dp(12), dp(12)).apply {
-                marginEnd = dp(8)
+            val dotParams = LinearLayout.LayoutParams(dp(11), dp(11)).apply {
+                marginEnd = dp(7)
             }
             container.addView(redCircle, dotParams)
             overlayDotView = redCircle
 
             val recLabel = TextView(this).apply {
                 text = localizedContext.getString(R.string.hud_recording_label)
-                setTextColor(Color.parseColor("#FFFFFBF0"))
-                textSize = 14f
+                setTextColor(Color.parseColor("#BFFFFFFF"))
+                textSize = 12f
                 setTypeface(Typeface.DEFAULT_BOLD)
             }
             val recParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                marginEnd = dp(8)
+                marginEnd = dp(6)
             }
             container.addView(recLabel, recParams)
+            overlayLabelView = recLabel
 
             val timerView = TextView(this).apply {
                 text = formatElapsed(elapsedSeconds)
-                setTextColor(Color.parseColor("#FFFFE17D"))
-                textSize = 13f
+                setTextColor(Color.parseColor("#BFFFE17D"))
+                textSize = 11f
                 setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
             }
             val timerParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                marginEnd = dp(12)
+                marginEnd = dp(10)
             }
             container.addView(timerView, timerParams)
             overlayTimerView = timerView
 
+            fun stopBtnBackground(focused: Boolean): GradientDrawable {
+                return GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(14).toFloat()
+                    setColor(
+                        if (focused) Color.parseColor("#99E5394D")
+                        else Color.parseColor("#26E5394D")
+                    )
+                    setStroke(
+                        dp(if (focused) 2 else 1),
+                        if (focused) Color.parseColor("#FFFFE17D")
+                        else Color.parseColor("#33FFFFFF")
+                    )
+                }
+            }
+
             val stopButton = TextView(this).apply {
                 text = "■ ${localizedContext.getString(R.string.hud_stop_label)}"
-                setTextColor(Color.WHITE)
-                textSize = 13f
+                setTextColor(Color.parseColor("#D9FFFFFF"))
+                textSize = 12f
                 setTypeface(Typeface.DEFAULT_BOLD)
-                setPadding(dp(14), dp(6), dp(14), dp(6))
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = dp(16).toFloat()
-                    setColor(Color.parseColor("#FFE5394D"))
-                    setStroke(dp(1), Color.parseColor("#FFFFE17D"))
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+                isFocusable = true
+                isFocusableInTouchMode = true
+                isClickable = true
+                background = stopBtnBackground(focused = false)
+                setOnFocusChangeListener { _, hasFocus ->
+                    background = stopBtnBackground(focused = hasFocus)
+                    scaleX = if (hasFocus) 1.06f else 1f
+                    scaleY = if (hasFocus) 1.06f else 1f
+                }
+                setOnKeyListener { _, keyCode, event ->
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                        keyCode == KeyEvent.KEYCODE_ENTER ||
+                        keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+                    ) {
+                        if (event.action == KeyEvent.ACTION_UP) {
+                            stopRecordingInternal(fromSystemStop = false)
+                        }
+                        true
+                    } else {
+                        false
+                    }
                 }
                 setOnClickListener {
                     stopRecordingInternal(fromSystemStop = false)
                 }
             }
             container.addView(stopButton)
+            overlayStopButton = stopButton
 
-            val overlayType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            } else {
-                @Suppress("DEPRECATION")
-                WindowManager.LayoutParams.TYPE_PHONE
+            fun passBtnBackground(focused: Boolean): GradientDrawable {
+                return GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(14).toFloat()
+                    setColor(
+                        if (focused) Color.parseColor("#44FFFFFF")
+                        else Color.parseColor("#0DFFFFFF")
+                    )
+                    setStroke(
+                        dp(if (focused) 2 else 1),
+                        if (focused) Color.parseColor("#FFFFE17D")
+                        else Color.parseColor("#22FFFFFF")
+                    )
+                }
             }
 
+            val passButton = TextView(this).apply {
+                text = "⇄"
+                setTextColor(Color.parseColor("#99FFFFFF"))
+                textSize = 11f
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+                isFocusable = true
+                isFocusableInTouchMode = true
+                isClickable = true
+                background = passBtnBackground(focused = false)
+                setOnFocusChangeListener { _, hasFocus ->
+                    background = passBtnBackground(focused = hasFocus)
+                }
+                setOnKeyListener { _, keyCode, event ->
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                        keyCode == KeyEvent.KEYCODE_ENTER ||
+                        keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+                    ) {
+                        if (event.action == KeyEvent.ACTION_UP) {
+                            setOverlayRemoteFocusable(false)
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
+                setOnClickListener {
+                    setOverlayRemoteFocusable(false)
+                }
+            }
+            val passParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginStart = dp(6)
+            }
+            container.addView(passButton, passParams)
+            overlayPassButton = passButton
+
+            // Focusable by default so the TV remote OK/Center button stops recording immediately
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
-                overlayType,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                    WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT
             ).apply {
-                gravity = Gravity.TOP or Gravity.RIGHT
-                x = dp(24)
-                y = dp(24)
+                gravity = Gravity.TOP or Gravity.LEFT
+                x = dp(18)
+                y = dp(18)
             }
 
             wm.addView(container, params)
             overlayRootView = container
+            overlayLayoutParams = params
+            stopButton.requestFocus()
         } catch (_: Exception) {
             overlayRootView = null
+        }
+    }
+
+    private fun setOverlayRemoteFocusable(focusable: Boolean) {
+        val view = overlayRootView ?: return
+        val params = overlayLayoutParams ?: return
+        try {
+            params.flags = if (focusable) {
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                    WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            } else {
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            }
+            windowManager?.updateViewLayout(view, params)
+            if (focusable) {
+                overlayStopButton?.requestFocus()
+            }
+        } catch (_: Exception) {
         }
     }
 
     private fun updateFloatingOverlay(paused: Boolean) {
         overlayTimerView?.text = formatElapsed(elapsedSeconds)
         overlayDotBright = if (paused) true else !overlayDotBright
-        overlayDotView?.alpha = if (paused) 0.45f else if (overlayDotBright) 1.0f else 0.35f
+        overlayDotView?.alpha = if (paused) 0.4f else if (overlayDotBright) 0.95f else 0.3f
     }
 
     private fun removeFloatingOverlay() {
@@ -492,7 +738,11 @@ class ScreenRecordService : Service() {
         }
         overlayRootView = null
         overlayDotView = null
+        overlayLabelView = null
         overlayTimerView = null
+        overlayStopButton = null
+        overlayPassButton = null
+        overlayLayoutParams = null
     }
 
     private fun resolveDisplayDimensions(): Triple<Int, Int, Int> {
