@@ -64,6 +64,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,12 +87,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
 import com.example.model.AudioSourceMode
 import com.example.model.RecordedVideo
 import com.example.recorder.RecorderStatus
+import com.example.recorder.RemoteControlAccessibilityService
 import com.example.ui.components.TvFocusableSurface
 import com.example.ui.components.formatDurationSeconds
 import com.example.ui.screens.LibraryScreen
@@ -127,6 +132,21 @@ fun TvRecorderApp(
     var currentDestination by rememberSaveable { mutableStateOf(TvDestination.STUDIO) }
     var showOverlayDialog by remember { mutableStateOf(false) }
     var overlayPromptSkipped by rememberSaveable { mutableStateOf(false) }
+    var showA11yDialog by remember { mutableStateOf(false) }
+    var a11yPromptSkipped by rememberSaveable { mutableStateOf(false) }
+    var isRemoteAccessibilityEnabled by remember {
+        mutableStateOf(RemoteControlAccessibilityService.isEnabled(activityContext))
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, activityContext) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                isRemoteAccessibilityEnabled = RemoteControlAccessibilityService.isEnabled(activityContext)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(snackbarMessage) {
@@ -162,11 +182,35 @@ fun TvRecorderApp(
         mediaProjectionLauncher.launch(manager.createScreenCaptureIntent())
     }
 
+    fun proceedAfterOverlayCheck() {
+        val enabled = RemoteControlAccessibilityService.isEnabled(activityContext)
+        isRemoteAccessibilityEnabled = enabled
+        if (!enabled && !a11yPromptSkipped && Settings.canDrawOverlays(activityContext)) {
+            showA11yDialog = true
+        } else {
+            launchMediaProjectionPrompt()
+        }
+    }
+
     val overlayPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
         overlayPromptSkipped = true
+        proceedAfterOverlayCheck()
+    }
+
+    val a11ySettingsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        isRemoteAccessibilityEnabled = RemoteControlAccessibilityService.isEnabled(activityContext)
+        a11yPromptSkipped = true
         launchMediaProjectionPrompt()
+    }
+
+    fun openAccessibilitySettingsOnly() {
+        runCatching {
+            activityContext.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
     }
 
     val micPermissionForRecordingLauncher = rememberLauncherForActivityResult(
@@ -176,7 +220,7 @@ fun TvRecorderApp(
             if (!Settings.canDrawOverlays(activityContext) && !overlayPromptSkipped) {
                 showOverlayDialog = true
             } else {
-                launchMediaProjectionPrompt()
+                proceedAfterOverlayCheck()
             }
         } else {
             viewModel.showMessage(localizedContext.getString(R.string.msg_mic_permission_needed))
@@ -184,7 +228,7 @@ fun TvRecorderApp(
             if (!Settings.canDrawOverlays(activityContext) && !overlayPromptSkipped) {
                 showOverlayDialog = true
             } else {
-                launchMediaProjectionPrompt()
+                proceedAfterOverlayCheck()
             }
         }
     }
@@ -209,7 +253,7 @@ fun TvRecorderApp(
         } else if (!Settings.canDrawOverlays(activityContext) && !overlayPromptSkipped) {
             showOverlayDialog = true
         } else {
-            launchMediaProjectionPrompt()
+            proceedAfterOverlayCheck()
         }
     }
 
@@ -236,7 +280,7 @@ fun TvRecorderApp(
             showOverlayDialog = true
             return
         }
-        launchMediaProjectionPrompt()
+        proceedAfterOverlayCheck()
     }
 
     fun selectAudioModeFlow(mode: AudioSourceMode) {
@@ -402,8 +446,10 @@ fun TvRecorderApp(
                                     videos = videos,
                                     isLoadingVideos = isLoadingVideos,
                                     pendingDeleteVideo = pendingDeleteVideo,
+                                    isRemoteAccessibilityEnabled = isRemoteAccessibilityEnabled,
                                     onStartRecordingClick = { startRecordingFlow() },
                                     onChooseFolderClick = { folderPickerLauncher.launch(null) },
+                                    onOpenAccessibilitySettings = { openAccessibilitySettingsOnly() },
                                     onSelectAudioMode = { selectAudioModeFlow(it) },
                                     onNavigate = { currentDestination = it },
                                     onShareVideo = { shareVideo(it) }
@@ -509,8 +555,10 @@ fun TvRecorderApp(
                             videos = videos,
                             isLoadingVideos = isLoadingVideos,
                             pendingDeleteVideo = pendingDeleteVideo,
+                            isRemoteAccessibilityEnabled = isRemoteAccessibilityEnabled,
                             onStartRecordingClick = { startRecordingFlow() },
                             onChooseFolderClick = { folderPickerLauncher.launch(null) },
+                            onOpenAccessibilitySettings = { openAccessibilitySettingsOnly() },
                             onSelectAudioMode = { selectAudioModeFlow(it) },
                             onNavigate = { currentDestination = it },
                             onShareVideo = { shareVideo(it) }
@@ -554,7 +602,7 @@ fun TvRecorderApp(
                 onDismissRequest = {
                     showOverlayDialog = false
                     overlayPromptSkipped = true
-                    launchMediaProjectionPrompt()
+                    proceedAfterOverlayCheck()
                 },
                 title = {
                     Text(
@@ -581,7 +629,7 @@ fun TvRecorderApp(
                             }.isSuccess
                             if (!opened) {
                                 overlayPromptSkipped = true
-                                launchMediaProjectionPrompt()
+                                proceedAfterOverlayCheck()
                             }
                         },
                         shape = RoundedCornerShape(12.dp),
@@ -603,7 +651,7 @@ fun TvRecorderApp(
                         onClick = {
                             showOverlayDialog = false
                             overlayPromptSkipped = true
-                            launchMediaProjectionPrompt()
+                            proceedAfterOverlayCheck()
                         },
                         shape = RoundedCornerShape(12.dp),
                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -611,6 +659,73 @@ fun TvRecorderApp(
                     ) {
                         Text(
                             text = stringResource(R.string.overlay_dialog_skip),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                    }
+                }
+            )
+        }
+
+        if (showA11yDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    showA11yDialog = false
+                    a11yPromptSkipped = true
+                    launchMediaProjectionPrompt()
+                },
+                title = {
+                    Text(
+                        text = stringResource(R.string.a11y_dialog_title),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
+                text = {
+                    Text(
+                        text = stringResource(R.string.a11y_dialog_message),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                },
+                confirmButton = {
+                    TvFocusableSurface(
+                        onClick = {
+                            showA11yDialog = false
+                            val opened = runCatching {
+                                a11ySettingsLauncher.launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                            }.isSuccess
+                            if (!opened) {
+                                a11yPromptSkipped = true
+                                launchMediaProjectionPrompt()
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        containerColor = LuxuryGold,
+                        focusedContainerColor = BrightGoldFocus,
+                        modifier = Modifier.testTag("grant_a11y_button")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.a11y_dialog_grant),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                    }
+                },
+                dismissButton = {
+                    TvFocusableSurface(
+                        onClick = {
+                            showA11yDialog = false
+                            a11yPromptSkipped = true
+                            launchMediaProjectionPrompt()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.testTag("skip_a11y_button")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.a11y_dialog_skip),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
@@ -761,8 +876,10 @@ private fun DestinationContent(
     videos: List<RecordedVideo>,
     isLoadingVideos: Boolean,
     pendingDeleteVideo: RecordedVideo?,
+    isRemoteAccessibilityEnabled: Boolean,
     onStartRecordingClick: () -> Unit,
     onChooseFolderClick: () -> Unit,
+    onOpenAccessibilitySettings: () -> Unit,
     onSelectAudioMode: (AudioSourceMode) -> Unit,
     onNavigate: (TvDestination) -> Unit,
     onShareVideo: (RecordedVideo) -> Unit
@@ -772,11 +889,13 @@ private fun DestinationContent(
             settings = settings,
             runtimeState = runtimeState,
             recentVideos = videos,
+            isRemoteAccessibilityEnabled = isRemoteAccessibilityEnabled,
             onStartRecordingClick = onStartRecordingClick,
             onPauseResumeClick = { viewModel.pauseOrResumeRecording() },
             onStopClick = { viewModel.stopRecording() },
             onCancelCountdownClick = { viewModel.cancelCountdown() },
             onChooseFolderClick = onChooseFolderClick,
+            onOpenAccessibilitySettings = onOpenAccessibilitySettings,
             onOpenSettingsClick = { onNavigate(TvDestination.SETTINGS) },
             onSelectLanguage = { viewModel.setLanguage(it) },
             onPlayVideoClick = { viewModel.openPlayer(it) },
@@ -801,6 +920,8 @@ private fun DestinationContent(
 
         TvDestination.SETTINGS -> SettingsScreen(
             settings = settings,
+            isRemoteAccessibilityEnabled = isRemoteAccessibilityEnabled,
+            onOpenAccessibilitySettings = onOpenAccessibilitySettings,
             onSelectLanguage = { viewModel.setLanguage(it) },
             onSelectResolution = { viewModel.setResolution(it) },
             onSelectFrameRate = { viewModel.setFrameRate(it) },

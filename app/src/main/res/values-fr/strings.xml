@@ -18,7 +18,7 @@
     <string name="action_pause_recording">Pause</string>
     <string name="action_resume_recording">Reprendre</string>
     <string name="action_cancel_countdown">Annuler le compte à rebours</string>
-    <string name="hint_remote_tip">Astuce télécommande : après le démarrage, appuyez sur Accueil (Home) pour enregistrer n\'importe quelle application ou chaîne.</string>
+    <string name="hint_remote_tip">Astuce télécommande : pendant l\'enregistrement d\'une application, maintenez Retour (Back) ou appuyez sur Menu/Stop pour cibler le bouton Stop.</string>
 
     <!-- Quick Spec Summary -->
     <string name="label_resolution">Résolution</string>
@@ -106,4 +106,16 @@
     <string name="overlay_dialog_message">Autorisez Tatai Recorder à afficher le voyant rouge Recording et le bouton Stop transparents en haut à gauche au-dessus des autres applications TV.</string>
     <string name="overlay_dialog_grant">Autoriser la superposition</string>
     <string name="overlay_dialog_skip">Continuer sans superposition</string>
+
+    <!-- TV Remote Accessibility Stop Shortcut -->
+    <string name="accessibility_service_label">Arrêt télécommande Tatai</string>
+    <string name="accessibility_service_desc">Permet de placer le focus de la télécommande sur le bouton Stop flottant en maintenant Retour ou en appuyant sur Menu/Stop.</string>
+    <string name="remote_shortcut_title">Raccourci Stop</string>
+    <string name="remote_shortcut_enabled">Maintenir Retour actif</string>
+    <string name="remote_shortcut_disabled">Appuyer pour activer</string>
+    <string name="remote_shortcut_enable_btn">Ouvrir Accessibilité</string>
+    <string name="a11y_dialog_title">Activer le contrôle Stop par télécommande</string>
+    <string name="a11y_dialog_message">Android TV garde le focus de la télécommande dans l\'application enregistrée. Activez « Arrêt télécommande Tatai » dans Accessibilité pour déplacer instantanément le focus sur le bouton Stop en haut à gauche en maintenant Retour (Back) ou via Menu.</string>
+    <string name="a11y_dialog_grant">Activer dans Accessibilité</string>
+    <string name="a11y_dialog_skip">Continuer sans raccourci</string>
 </resources>

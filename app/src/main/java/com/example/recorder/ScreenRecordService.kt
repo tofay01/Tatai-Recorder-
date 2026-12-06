@@ -18,6 +18,8 @@ import android.hardware.display.VirtualDisplay
 import android.media.MediaRecorder
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -26,6 +28,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -57,6 +60,19 @@ class ScreenRecordService : Service() {
         const val ACTION_RESUME = "com.example.recorder.ACTION_RESUME"
         const val ACTION_STOP = "com.example.recorder.ACTION_STOP"
         const val ACTION_CANCEL_COUNTDOWN = "com.example.recorder.ACTION_CANCEL_COUNTDOWN"
+        const val ACTION_FOCUS_OVERLAY = "com.example.recorder.ACTION_FOCUS_OVERLAY"
+        const val ACTION_APP_FOREGROUND = "com.example.recorder.ACTION_APP_FOREGROUND"
+        const val ACTION_APP_BACKGROUND = "com.example.recorder.ACTION_APP_BACKGROUND"
+
+        fun requestFocusOverlay(context: Context) {
+            val intent = Intent(context, ScreenRecordService::class.java).apply {
+                action = ACTION_FOCUS_OVERLAY
+            }
+            try {
+                context.startService(intent)
+            } catch (_: Exception) {
+            }
+        }
 
         const val EXTRA_RESULT_CODE = "extra_result_code"
         const val EXTRA_DATA_INTENT = "extra_data_intent"
@@ -97,6 +113,7 @@ class ScreenRecordService : Service() {
     private var overlayPassButton: TextView? = null
     private var overlayLayoutParams: WindowManager.LayoutParams? = null
     private var overlayDotBright: Boolean = true
+    private var mediaSession: MediaSession? = null
 
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
@@ -125,6 +142,34 @@ class ScreenRecordService : Service() {
             ACTION_RESUME -> handleResume()
             ACTION_STOP -> stopRecordingInternal(fromSystemStop = false)
             ACTION_CANCEL_COUNTDOWN -> cancelCountdownInternal()
+            ACTION_FOCUS_OVERLAY -> {
+                if (mediaRecorder != null && !RecordingStateHolder.isAppForeground) {
+                    if (overlayRootView == null) {
+                        showFloatingOverlay()
+                    } else {
+                        overlayRootView?.visibility = View.VISIBLE
+                        setOverlayRemoteFocusable(true)
+                    }
+                }
+            }
+            ACTION_APP_FOREGROUND -> {
+                RecordingStateHolder.isAppForeground = true
+                if (mediaRecorder != null && overlayRootView != null) {
+                    overlayRootView?.visibility = View.GONE
+                    setOverlayRemoteFocusable(false)
+                }
+            }
+            ACTION_APP_BACKGROUND -> {
+                RecordingStateHolder.isAppForeground = false
+                if (mediaRecorder != null) {
+                    if (overlayRootView == null) {
+                        showFloatingOverlay()
+                    } else {
+                        overlayRootView?.visibility = View.VISIBLE
+                        setOverlayRemoteFocusable(true)
+                    }
+                }
+            }
         }
         return START_NOT_STICKY
     }
@@ -277,6 +322,7 @@ class ScreenRecordService : Service() {
             elapsedSeconds = 0L
             isPaused = false
             RecordingStateHolder.setRecordingStarted(target.displayName)
+            setupMediaSession()
             showFloatingOverlay()
             startTimerLoop()
         } catch (e: Exception) {
@@ -379,6 +425,7 @@ class ScreenRecordService : Service() {
 
         currentTarget = null
         isPaused = false
+        releaseMediaSession()
         removeFloatingOverlay()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -389,6 +436,7 @@ class ScreenRecordService : Service() {
         countdownJob = null
         timerJob?.cancel()
         timerJob = null
+        releaseMediaSession()
         removeFloatingOverlay()
         try {
             mediaRecorder?.reset()
@@ -459,6 +507,8 @@ class ScreenRecordService : Service() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR
+            descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+            isFocusable = false
             setPadding(dp(10), dp(5), dp(8), dp(5))
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
@@ -680,14 +730,19 @@ class ScreenRecordService : Service() {
             container.addView(passButton, passParams)
             overlayPassButton = passButton
 
-            // Focusable by default so the TV remote OK/Center button stops recording immediately
+            // Focusable by default when outside app so TV remote OK/Center stops recording immediately
+            val startFocusable = !RecordingStateHolder.isAppForeground
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 overlayType(),
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                    WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                if (startFocusable) {
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                } else {
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                },
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.LEFT
@@ -695,22 +750,50 @@ class ScreenRecordService : Service() {
                 y = dp(18)
             }
 
+            if (!startFocusable) {
+                container.visibility = View.GONE
+            }
+            container.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    if (RecordingStateHolder.isOverlayFocusable) {
+                        v.post {
+                            stopButton.requestFocusFromTouch()
+                            stopButton.requestFocus()
+                        }
+                    }
+                }
+
+                override fun onViewDetachedFromWindow(v: View) = Unit
+            })
+
             wm.addView(container, params)
             overlayRootView = container
             overlayLayoutParams = params
-            stopButton.requestFocus()
+            RecordingStateHolder.isOverlayFocusable = startFocusable
+            if (startFocusable) {
+                container.post {
+                    stopButton.requestFocusFromTouch()
+                    stopButton.requestFocus()
+                }
+                container.postDelayed({
+                    if (RecordingStateHolder.isOverlayFocusable && overlayStopButton === stopButton) {
+                        stopButton.requestFocus()
+                    }
+                }, 120L)
+            }
         } catch (_: Exception) {
             overlayRootView = null
+            RecordingStateHolder.isOverlayFocusable = false
         }
     }
 
     private fun setOverlayRemoteFocusable(focusable: Boolean) {
+        RecordingStateHolder.isOverlayFocusable = focusable
         val view = overlayRootView ?: return
         val params = overlayLayoutParams ?: return
         try {
             params.flags = if (focusable) {
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                    WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
             } else {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -718,7 +801,18 @@ class ScreenRecordService : Service() {
             }
             windowManager?.updateViewLayout(view, params)
             if (focusable) {
-                overlayStopButton?.requestFocus()
+                view.post {
+                    overlayStopButton?.requestFocusFromTouch()
+                    overlayStopButton?.requestFocus()
+                }
+                view.postDelayed({
+                    if (RecordingStateHolder.isOverlayFocusable) {
+                        overlayStopButton?.requestFocus()
+                    }
+                }, 80L)
+            } else {
+                overlayStopButton?.clearFocus()
+                overlayPassButton?.clearFocus()
             }
         } catch (_: Exception) {
         }
@@ -731,6 +825,7 @@ class ScreenRecordService : Service() {
     }
 
     private fun removeFloatingOverlay() {
+        RecordingStateHolder.isOverlayFocusable = false
         val view = overlayRootView ?: return
         try {
             windowManager?.removeView(view)
@@ -743,6 +838,68 @@ class ScreenRecordService : Service() {
         overlayStopButton = null
         overlayPassButton = null
         overlayLayoutParams = null
+    }
+
+    private fun setupMediaSession() {
+        releaseMediaSession()
+        try {
+            val session = MediaSession(this, "TataiRecorderSession").apply {
+                setCallback(object : MediaSession.Callback() {
+                    override fun onStop() {
+                        stopRecordingInternal(fromSystemStop = false)
+                    }
+
+                    override fun onPause() {
+                        handlePause()
+                    }
+
+                    override fun onPlay() {
+                        handleResume()
+                    }
+
+                    override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
+                        val event = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
+                        }
+                        if (event?.action == KeyEvent.ACTION_DOWN) {
+                            when (event.keyCode) {
+                                KeyEvent.KEYCODE_MEDIA_STOP,
+                                KeyEvent.KEYCODE_MEDIA_RECORD -> {
+                                    stopRecordingInternal(fromSystemStop = false)
+                                    return true
+                                }
+                            }
+                        }
+                        return super.onMediaButtonEvent(mediaButtonIntent)
+                    }
+                })
+                setPlaybackState(
+                    PlaybackState.Builder()
+                        .setActions(
+                            PlaybackState.ACTION_STOP or
+                                PlaybackState.ACTION_PAUSE or
+                                PlaybackState.ACTION_PLAY
+                        )
+                        .setState(PlaybackState.STATE_PLAYING, 0L, 1f)
+                        .build()
+                )
+                isActive = true
+            }
+            mediaSession = session
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun releaseMediaSession() {
+        try {
+            mediaSession?.isActive = false
+            mediaSession?.release()
+        } catch (_: Exception) {
+        }
+        mediaSession = null
     }
 
     private fun resolveDisplayDimensions(): Triple<Int, Int, Int> {
@@ -871,6 +1028,7 @@ class ScreenRecordService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        releaseMediaSession()
         removeFloatingOverlay()
         serviceScope.cancel()
     }

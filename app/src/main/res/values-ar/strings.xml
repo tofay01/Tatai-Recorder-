@@ -18,7 +18,7 @@
     <string name="action_pause_recording">إيقاف مؤقت</string>
     <string name="action_resume_recording">استئناف</string>
     <string name="action_cancel_countdown">إلغاء العد التنازلي</string>
-    <string name="hint_remote_tip">نصيحة للريموت: بعد بدء التسجيل، يمكنك الضغط على زر الرئيسية (Home) لتسجيل أي تطبيق أو قناة.</string>
+    <string name="hint_remote_tip">نصيحة للريموت: أثناء تسجيل أي تطبيق أو قناة، اضغط مطولاً على زر الرجوع (Back) أو Menu لنقل التركيز مباشرة إلى زر Stop.</string>
 
     <!-- Quick Spec Summary -->
     <string name="label_resolution">الدقة</string>
@@ -106,4 +106,16 @@
     <string name="overlay_dialog_message">اسمح لتطبيق Tatai Recorder بإظهار الدائرة الحمراء Recording وزر Stop الشفافين في أعلى يسار الشاشة فوق التطبيقات والقنوات أثناء التسجيل.</string>
     <string name="overlay_dialog_grant">تفعيل الظهور فوق التطبيقات</string>
     <string name="overlay_dialog_skip">متابعة التسجيل مباشرة</string>
+
+    <!-- TV Remote Accessibility Stop Shortcut -->
+    <string name="accessibility_service_label">إيقاف التسجيل بالريموت - Tatai</string>
+    <string name="accessibility_service_desc">يمكّنك من نقل تركيز الريموت إلى زر Stop العائم بالضغط المطول على زر الرجوع (Back) أو Menu أثناء تسجيل التطبيقات.</string>
+    <string name="remote_shortcut_title">اختصار الريموت</string>
+    <string name="remote_shortcut_enabled">مفعل (اضغط مطولاً Back)</string>
+    <string name="remote_shortcut_disabled">اضغط للتفعيل</string>
+    <string name="remote_shortcut_enable_btn">فتح إعدادات إمكانية الوصول</string>
+    <string name="a11y_dialog_title">تفعيل الوصول لزر Stop بالريموت</string>
+    <string name="a11y_dialog_message">يحصر نظام Android TV تركيز الريموت داخل التطبيق المسجَّل. فعّل خدمة "إيقاف التسجيل بالريموت - Tatai" من إمكانية الوصول لتتمكن من نقل التركيز مباشرة إلى زر Stop في أعلى اليسار بالضغط المطول على Back (أو زر Menu) من أي تطبيق.</string>
+    <string name="a11y_dialog_grant">تفعيل من الإعدادات</string>
+    <string name="a11y_dialog_skip">المتابعة بدون اختصار</string>
 </resources>

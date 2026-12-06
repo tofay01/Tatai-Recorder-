@@ -25,6 +25,12 @@ object RecordingStateHolder {
     private val _state = MutableStateFlow(RecordingRuntimeState())
     val state: StateFlow<RecordingRuntimeState> = _state.asStateFlow()
 
+    @Volatile
+    var isOverlayFocusable: Boolean = false
+
+    @Volatile
+    var isAppForeground: Boolean = true
+
     fun setCountdown(seconds: Int) {
         _state.update {
             it.copy(

@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Timer
@@ -91,11 +92,13 @@ fun StudioScreen(
     settings: RecordingSettings,
     runtimeState: RecordingRuntimeState,
     recentVideos: List<RecordedVideo>,
+    isRemoteAccessibilityEnabled: Boolean,
     onStartRecordingClick: () -> Unit,
     onPauseResumeClick: () -> Unit,
     onStopClick: () -> Unit,
     onCancelCountdownClick: () -> Unit,
     onChooseFolderClick: () -> Unit,
+    onOpenAccessibilitySettings: () -> Unit,
     onOpenSettingsClick: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onPlayVideoClick: (RecordedVideo) -> Unit,
@@ -516,6 +519,49 @@ fun StudioScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                    }
+                }
+
+                TvFocusableSurface(
+                    onClick = onOpenAccessibilitySettings,
+                    selected = isRemoteAccessibilityEnabled,
+                    modifier = Modifier.testTag("studio_remote_shortcut")
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(
+                            horizontal = if (isCompactTv) 14.dp else 18.dp,
+                            vertical = if (isCompactTv) 12.dp else 16.dp
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.SettingsRemote,
+                            contentDescription = null,
+                            tint = if (isRemoteAccessibilityEnabled) {
+                                EmeraldReady
+                            } else {
+                                MaterialTheme.colorScheme.secondary
+                            },
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.remote_shortcut_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = if (isRemoteAccessibilityEnabled) {
+                                stringResource(R.string.remote_shortcut_enabled)
+                            } else {
+                                stringResource(R.string.remote_shortcut_disabled)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isRemoteAccessibilityEnabled) EmeraldReady else LuxuryGold,
+                            maxLines = 1
+                        )
                     }
                 }
 

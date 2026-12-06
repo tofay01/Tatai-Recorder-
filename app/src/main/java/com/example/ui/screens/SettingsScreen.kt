@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
@@ -51,6 +52,8 @@ import com.example.ui.components.TvOptionChip
 @Composable
 fun SettingsScreen(
     settings: RecordingSettings,
+    isRemoteAccessibilityEnabled: Boolean,
+    onOpenAccessibilitySettings: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectResolution: (VideoResolution) -> Unit,
     onSelectFrameRate: (FrameRate) -> Unit,
@@ -75,6 +78,46 @@ fun SettingsScreen(
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
+
+        // TV Remote Stop Shortcut (Accessibility)
+        SettingGroupCard(
+            title = stringResource(R.string.remote_shortcut_title),
+            icon = Icons.Filled.SettingsRemote
+        ) {
+            Text(
+                text = if (isRemoteAccessibilityEnabled) {
+                    stringResource(R.string.remote_shortcut_enabled)
+                } else {
+                    stringResource(R.string.a11y_dialog_message)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            TvFocusableSurface(
+                onClick = onOpenAccessibilitySettings,
+                shape = RoundedCornerShape(14.dp),
+                selected = isRemoteAccessibilityEnabled,
+                modifier = Modifier.testTag("settings_accessibility_button")
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.SettingsRemote,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.remote_shortcut_enable_btn),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        }
 
         // Language Section
         SettingGroupCard(
