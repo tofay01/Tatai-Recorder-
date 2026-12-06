@@ -270,6 +270,16 @@ fun TvRecorderApp(
         ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useNavigationRail = maxWidth >= 600.dp
+            val overscanHorizontal = if (maxWidth >= 720.dp) {
+                (maxWidth * 0.035f).coerceIn(20.dp, 40.dp)
+            } else {
+                12.dp
+            }
+            val overscanVertical = if (maxWidth >= 720.dp) {
+                (maxHeight * 0.04f).coerceIn(14.dp, 28.dp)
+            } else {
+                8.dp
+            }
             val isRecordingActive = runtimeState.status == RecorderStatus.RECORDING ||
                 runtimeState.status == RecorderStatus.PAUSED
 
@@ -280,25 +290,33 @@ fun TvRecorderApp(
                     contentWindowInsets = WindowInsets.safeDrawing
                 ) { innerPadding ->
                     Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding)
+                            .padding(horizontal = overscanHorizontal, vertical = overscanVertical)
                     ) {
                         NavigationRail(
                             containerColor = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.fillMaxHeight(),
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(84.dp)
+                                .clip(RoundedCornerShape(18.dp)),
                             header = {
-                                Image(
-                                    painter = painterResource(id = R.drawable.img_launcher_icon_fg_1796570754249),
-                                    contentDescription = stringResource(R.string.cd_app_logo),
-                                    modifier = Modifier
-                                        .padding(top = 12.dp, bottom = 12.dp)
-                                        .size(48.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                )
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.5.dp, LuxuryGold.copy(alpha = 0.7f)),
+                                    modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)
+                                ) {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.tatai_logo_icon),
+                                        contentDescription = stringResource(R.string.cd_app_logo),
+                                        modifier = Modifier.size(46.dp)
+                                    )
+                                }
                             }
                         ) {
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
                             TvNavRailItem(
                                 selected = currentDestination == TvDestination.STUDIO,
                                 onClick = { currentDestination = TvDestination.STUDIO },
@@ -323,7 +341,7 @@ fun TvRecorderApp(
                                 },
                                 modifier = Modifier.testTag("nav_studio")
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
                             TvNavRailItem(
                                 selected = currentDestination == TvDestination.LIBRARY,
                                 onClick = {
@@ -343,7 +361,7 @@ fun TvRecorderApp(
                                 },
                                 modifier = Modifier.testTag("nav_library")
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
                             TvNavRailItem(
                                 selected = currentDestination == TvDestination.SETTINGS,
                                 onClick = { currentDestination = TvDestination.SETTINGS },
@@ -362,15 +380,18 @@ fun TvRecorderApp(
                             )
                         }
 
+                        Spacer(modifier = Modifier.width(12.dp))
+
                         Box(
-                            contentAlignment = Alignment.TopCenter,
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
                         ) {
                             Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .widthIn(max = 1120.dp)
+                                    .widthIn(max = 940.dp)
                                     .fillMaxSize()
                             ) {
                                 DestinationContent(
@@ -689,19 +710,19 @@ private fun TvNavRailItem(
     TvFocusableSurface(
         onClick = onClick,
         selected = selected,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         containerColor = MaterialTheme.colorScheme.surface,
         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
-            .padding(horizontal = 8.dp)
-            .width(84.dp)
+            .padding(horizontal = 6.dp)
+            .width(72.dp)
     ) { isFocused ->
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 6.dp)
+                .padding(vertical = 8.dp, horizontal = 4.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 androidx.compose.runtime.CompositionLocalProvider(
@@ -714,7 +735,7 @@ private fun TvNavRailItem(
                     icon()
                 }
             }
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
