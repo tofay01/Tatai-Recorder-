@@ -1,11 +1,28 @@
-<div align="center">
+# Tatai Recorder (Android TV & TV Box)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+تطبيق تسجيل شاشة احترافي مصمم خصيصاً لأجهزة التلفزيون وصناديق الأندرويد (**Android TV & TV Boxes**) بثيم ذهبي فاخر، مع دعم كامل للتنقل بالريموت (**D-pad**) واللغات الثلاث (**العربية، الفرنسية، والإنجليزية**).
 
-  <h1>Built with AI Studio</h2>
+## المميزات الرئيسية / Features / Fonctionnalités
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **واجهة تلفاز متكاملة (10-foot UI):** ثيم ذهبي على خلفية داكنة مع إطار تركيز ذهبي واضح ومضيء عند التنقل بالريموت.
+- **دعم ثلاث لغات (AR / FR / EN):** تبديل فوري بين العربية (RTL) والفرنسية والإنجليزية (LTR) من الاستوديو أو الإعدادات.
+- **حفظ الفيديو في أي مكان:** الحفظ التلقائي في `Movies/TVRecorder` أو اختيار مجلد مخصص / ذاكرة USB خارجية.
+- **جودة قابلة للتخصيص:** اختيار الدقة (`1080p`, `720p`, `480p`)، معدل الإطارات (`60/30/24 FPS`)، معدل البت، الصوت، والمؤقت قبل البدء.
+- **مكتبة ومشغل مدمج:** معاينة الفيديوهات المسجلة وتشغيلها بملء الشاشة أو مشاركتها وحذفها.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## تحميل ملف APK الجاهز من GitHub
 
-</div>
+بعد رفع المشروع إلى GitHub:
+1. افتح تبويب **Actions** في المستودع.
+2. اختر أحدث تشغيل لـ **Build Android APK**.
+3. من قسم **Artifacts** في الأسفل، قم بتحميل **`Tatai-Recorder-TV-debug`** ثم ثبّت ملف `.apk` على جهاز Android TV أو TV Box.
+
+## البناء محلياً / Local Build
+
+```bash
+# Restore debug keystore (if not present)
+base64 -d debug.keystore.base64 > debug.keystore
+
+# Build debug APK
+./gradlew :app:assembleDebug
+```

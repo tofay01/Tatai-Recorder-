@@ -1,0 +1,6 @@
+{
+  "name": "Tatai Recorder",
+  "description": "Screen recording app for Android TV and TV boxes supporting Arabic, French, and English with customizable video quality and save location.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

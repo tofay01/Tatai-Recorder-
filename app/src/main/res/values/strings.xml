@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tatai Recorder</string>
+    <string name="app_subtitle">Android TV &amp; TV Box Screen Recording Studio</string>
+
+    <!-- Navigation -->
+    <string name="nav_studio">Studio</string>
+    <string name="nav_library">Recordings</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Recording Status & Controls -->
+    <string name="status_ready">Ready to Record</string>
+    <string name="status_countdown">Starting in %1$d…</string>
+    <string name="status_recording">Recording</string>
+    <string name="status_paused">Paused</string>
+    <string name="action_start_recording">Start Screen Recording</string>
+    <string name="action_stop_recording">Stop &amp; Save Video</string>
+    <string name="action_pause_recording">Pause</string>
+    <string name="action_resume_recording">Resume</string>
+    <string name="action_cancel_countdown">Cancel Countdown</string>
+    <string name="hint_remote_tip">Remote Tip: After starting recording, press Home on your remote to capture any app, channel, or game.</string>
+
+    <!-- Quick Spec Summary -->
+    <string name="label_resolution">Resolution</string>
+    <string name="label_fps">Frame Rate</string>
+    <string name="label_bitrate">Bitrate</string>
+    <string name="label_audio">Audio</string>
+    <string name="label_countdown">Countdown</string>
+    <string name="label_save_location">Save Location</string>
+    <string name="label_language">App Language</string>
+
+    <!-- Language Options -->
+    <string name="lang_system">System Default</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_french">Français</string>
+    <string name="lang_english">English</string>
+
+    <!-- Save Locations -->
+    <string name="save_location_default">Device Storage (Movies/TVRecorder)</string>
+    <string name="save_location_custom">Custom Folder / USB Drive</string>
+    <string name="action_choose_folder">Choose Save Folder (USB / Internal)</string>
+    <string name="action_reset_folder">Use Default Folder</string>
+    <string name="label_current_folder">Current path: %1$s</string>
+
+    <!-- Audio Sources -->
+    <string name="audio_none">No Audio</string>
+    <string name="audio_mic">Microphone</string>
+
+    <!-- Countdown options -->
+    <string name="countdown_off">Instant (0s)</string>
+    <string name="countdown_3s">3 Seconds</string>
+    <string name="countdown_5s">5 Seconds</string>
+
+    <!-- Library -->
+    <string name="library_title">Recorded Videos Library</string>
+    <string name="library_count">%1$d saved videos</string>
+    <string name="library_empty_title">No recordings yet</string>
+    <string name="library_empty_subtitle">Start recording your TV screen from the Studio tab and videos will appear here automatically.</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_play">Play</string>
+    <string name="action_share">Share</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_close">Close</string>
+    <string name="dialog_delete_title">Delete Recording?</string>
+    <string name="dialog_delete_message">The video "%1$s" will be permanently deleted from storage.</string>
+    <string name="dialog_confirm_delete">Yes, Delete</string>
+    <string name="dialog_cancel">Cancel</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Screen Recording Status</string>
+    <string name="notif_channel_desc">Ongoing notification during TV screen recording with playback controls</string>
+    <string name="notif_recording_title">Recording TV Screen</string>
+    <string name="notif_paused_title">Recording Paused</string>
+    <string name="notif_recording_text">Duration: %1$s • Press Stop to save video</string>
+    <string name="notif_saved_title">Video Saved Successfully</string>
+    <string name="notif_saved_text">Saved %1$s</string>
+
+    <!-- Messages & Errors -->
+    <string name="msg_saved_success">Video saved successfully: %1$s</string>
+    <string name="msg_permission_denied">Screen capture permission was cancelled.</string>
+    <string name="msg_mic_permission_needed">Microphone permission is required to record external audio.</string>
+    <string name="msg_folder_selected">Save folder updated: %1$s</string>
+    <string name="msg_recording_error">Could not start recording: %1$s</string>
+    <string name="msg_delete_success">Video deleted.</string>
+    <string name="msg_delete_failed">Could not delete video.</string>
+    <string name="err_create_folder_file">Unable to create video file in selected folder</string>
+    <string name="err_open_folder_file">Unable to open output file in selected folder</string>
+    <string name="err_create_mediastore_file">Unable to create video file in device media library</string>
+    <string name="err_open_mediastore_file">Unable to open save destination</string>
+    <string name="err_finalize_video">Unable to finalize video file</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_app_logo">Tatai Recorder Logo</string>
+    <string name="cd_video_thumbnail">Video thumbnail</string>
+    <string name="cd_record_icon">Record icon</string>
+    <string name="cd_play_icon">Play video</string>
+    <string name="cd_pause_icon">Pause recording</string>
+    <string name="cd_stop_icon">Stop recording</string>
+    <string name="cd_folder_icon">Save folder</string>
+    <string name="cd_delete_icon">Delete video</string>
+    <string name="cd_share_icon">Share video</string>
+</resources>

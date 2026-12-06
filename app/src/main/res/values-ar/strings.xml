@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tatai Recorder</string>
+    <string name="app_subtitle">استوديو تسجيل شاشة التلفاز وصناديق الأندرويد</string>
+
+    <!-- Navigation -->
+    <string name="nav_studio">الاستوديو</string>
+    <string name="nav_library">التسجيلات</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- Recording Status & Controls -->
+    <string name="status_ready">جاهز للتسجيل</string>
+    <string name="status_countdown">يبدأ التسجيل خلال %1$d…</string>
+    <string name="status_recording">جاري التسجيل</string>
+    <string name="status_paused">متوقف مؤقتاً</string>
+    <string name="action_start_recording">بدء تسجيل الشاشة</string>
+    <string name="action_stop_recording">إيقاف وحفظ الفيديو</string>
+    <string name="action_pause_recording">إيقاف مؤقت</string>
+    <string name="action_resume_recording">استئناف</string>
+    <string name="action_cancel_countdown">إلغاء العد التنازلي</string>
+    <string name="hint_remote_tip">نصيحة للريموت: بعد بدء التسجيل، يمكنك الضغط على زر الرئيسية (Home) لتسجيل أي تطبيق أو قناة.</string>
+
+    <!-- Quick Spec Summary -->
+    <string name="label_resolution">الدقة</string>
+    <string name="label_fps">معدل الإطارات</string>
+    <string name="label_bitrate">معدل البت</string>
+    <string name="label_audio">الصوت</string>
+    <string name="label_countdown">المؤقت</string>
+    <string name="label_save_location">مكان الحفظ</string>
+    <string name="label_language">لغة التطبيق</string>
+
+    <!-- Language Options -->
+    <string name="lang_system">لغة النظام</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_french">Français</string>
+    <string name="lang_english">English</string>
+
+    <!-- Save Locations -->
+    <string name="save_location_default">ذاكرة الجهاز (Movies/TVRecorder)</string>
+    <string name="save_location_custom">مجلد مخصص / ذاكرة USB</string>
+    <string name="action_choose_folder">تغيير مجلد الحفظ (USB / داخلي)</string>
+    <string name="action_reset_folder">استخدام المجلد الافتراضي</string>
+    <string name="label_current_folder">المسار الحالي: %1$s</string>
+
+    <!-- Audio Sources -->
+    <string name="audio_none">بدون صوت</string>
+    <string name="audio_mic">الميكروفون</string>
+
+    <!-- Countdown options -->
+    <string name="countdown_off">فوري (0 ثانية)</string>
+    <string name="countdown_3s">3 ثوانٍ</string>
+    <string name="countdown_5s">5 ثوانٍ</string>
+
+    <!-- Library -->
+    <string name="library_title">مكتبة الفيديوهات المسجلة</string>
+    <string name="library_count">%1$d فيديو محفوظ</string>
+    <string name="library_empty_title">لا توجد تسجيلات بعد</string>
+    <string name="library_empty_subtitle">ابدأ تسجيل شاشة التلفاز من تبويب الاستوديو وسيتم حفظ مقاطع الفيديو هنا تلقائياً.</string>
+    <string name="action_refresh">تحديث القائمة</string>
+    <string name="action_play">تشغيل</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_close">إغلاق</string>
+    <string name="dialog_delete_title">حذف التسجيل؟</string>
+    <string name="dialog_delete_message">سيتم حذف الفيديو "%1$s" نهائياً من وحدة التخزين.</string>
+    <string name="dialog_confirm_delete">نعم، احذف</string>
+    <string name="dialog_cancel">إلغاء</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">حالة تسجيل الشاشة</string>
+    <string name="notif_channel_desc">إشعار مستمر أثناء تسجيل شاشة التلفاز مع أزرار التحكم</string>
+    <string name="notif_recording_title">جاري تسجيل شاشة التلفاز</string>
+    <string name="notif_paused_title">التسجيل متوقف مؤقتاً</string>
+    <string name="notif_recording_text">المدة: %1$s • اضغط إيقاف لحفظ الفيديو</string>
+    <string name="notif_saved_title">تم حفظ الفيديو بنجاح</string>
+    <string name="notif_saved_text">تم حفظ %1$s</string>
+
+    <!-- Messages & Errors -->
+    <string name="msg_saved_success">تم حفظ الفيديو بنجاح: %1$s</string>
+    <string name="msg_permission_denied">تم إلغاء إذن التقاط الشاشة.</string>
+    <string name="msg_mic_permission_needed">يلزم منح إذن الميكروفون لتسجيل الصوت الخارجي.</string>
+    <string name="msg_folder_selected">تم تعيين مجلد الحفظ: %1$s</string>
+    <string name="msg_recording_error">تعذر بدء التسجيل: %1$s</string>
+    <string name="msg_delete_success">تم حذف الفيديو.</string>
+    <string name="msg_delete_failed">تعذر حذف الفيديو.</string>
+    <string name="err_create_folder_file">تعذر إنشاء ملف الفيديو في المجلد المختار</string>
+    <string name="err_open_folder_file">تعذر فتح ملف الكتابة في المجلد المختار</string>
+    <string name="err_create_mediastore_file">تعذر إنشاء ملف الفيديو في معرض الجهاز</string>
+    <string name="err_open_mediastore_file">تعذر فتح مسار الحفظ</string>
+    <string name="err_finalize_video">تعذر إغلاق ملف الفيديو</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_app_logo">شعار Tatai Recorder</string>
+    <string name="cd_video_thumbnail">صورة مصغرة للفيديو</string>
+    <string name="cd_record_icon">أيقونة التسجيل</string>
+    <string name="cd_play_icon">تشغيل الفيديو</string>
+    <string name="cd_pause_icon">إيقاف مؤقت</string>
+    <string name="cd_stop_icon">إيقاف التسجيل</string>
+    <string name="cd_folder_icon">مجلد الحفظ</string>
+    <string name="cd_delete_icon">حذف الفيديو</string>
+    <string name="cd_share_icon">مشاركة الفيديو</string>
+</resources>

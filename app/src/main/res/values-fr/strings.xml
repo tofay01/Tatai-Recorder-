@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tatai Recorder</string>
+    <string name="app_subtitle">Studio d\'enregistrement d\'écran Android TV &amp; TV Box</string>
+
+    <!-- Navigation -->
+    <string name="nav_studio">Studio</string>
+    <string name="nav_library">Vidéos</string>
+    <string name="nav_settings">Paramètres</string>
+
+    <!-- Recording Status & Controls -->
+    <string name="status_ready">Prêt à enregistrer</string>
+    <string name="status_countdown">Début dans %1$d…</string>
+    <string name="status_recording">Enregistrement</string>
+    <string name="status_paused">En pause</string>
+    <string name="action_start_recording">Démarrer l\'enregistrement</string>
+    <string name="action_stop_recording">Arrêter et enregistrer</string>
+    <string name="action_pause_recording">Pause</string>
+    <string name="action_resume_recording">Reprendre</string>
+    <string name="action_cancel_countdown">Annuler le compte à rebours</string>
+    <string name="hint_remote_tip">Astuce télécommande : après le démarrage, appuyez sur Accueil (Home) pour enregistrer n\'importe quelle application ou chaîne.</string>
+
+    <!-- Quick Spec Summary -->
+    <string name="label_resolution">Résolution</string>
+    <string name="label_fps">Images/sec</string>
+    <string name="label_bitrate">Débit vidéo</string>
+    <string name="label_audio">Audio</string>
+    <string name="label_countdown">Retardateur</string>
+    <string name="label_save_location">Dossier de sauvegarde</string>
+    <string name="label_language">Langue de l\'application</string>
+
+    <!-- Language Options -->
+    <string name="lang_system">Langue du système</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_french">Français</string>
+    <string name="lang_english">English</string>
+
+    <!-- Save Locations -->
+    <string name="save_location_default">Mémoire interne (Movies/TVRecorder)</string>
+    <string name="save_location_custom">Dossier personnalisé / Clé USB</string>
+    <string name="action_choose_folder">Choisir le dossier (USB / Interne)</string>
+    <string name="action_reset_folder">Utiliser le dossier par défaut</string>
+    <string name="label_current_folder">Chemin actuel : %1$s</string>
+
+    <!-- Audio Sources -->
+    <string name="audio_none">Sans audio</string>
+    <string name="audio_mic">Microphone</string>
+
+    <!-- Countdown options -->
+    <string name="countdown_off">Instantané (0 s)</string>
+    <string name="countdown_3s">3 secondes</string>
+    <string name="countdown_5s">5 secondes</string>
+
+    <!-- Library -->
+    <string name="library_title">Bibliothèque des vidéos</string>
+    <string name="library_count">%1$d vidéo(s) enregistrée(s)</string>
+    <string name="library_empty_title">Aucun enregistrement</string>
+    <string name="library_empty_subtitle">Lancez l\'enregistrement depuis l\'onglet Studio pour retrouver vos vidéos ici automatiquement.</string>
+    <string name="action_refresh">Actualiser</string>
+    <string name="action_play">Lire</string>
+    <string name="action_share">Partager</string>
+    <string name="action_delete">Supprimer</string>
+    <string name="action_close">Fermer</string>
+    <string name="dialog_delete_title">Supprimer la vidéo ?</string>
+    <string name="dialog_delete_message">La vidéo « %1$s » sera définitivement supprimée du stockage.</string>
+    <string name="dialog_confirm_delete">Oui, supprimer</string>
+    <string name="dialog_cancel">Annuler</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">État de l\'enregistrement</string>
+    <string name="notif_channel_desc">Notification persistante pendant la capture d\'écran TV avec contrôles</string>
+    <string name="notif_recording_title">Enregistrement de l\'écran TV</string>
+    <string name="notif_paused_title">Enregistrement en pause</string>
+    <string name="notif_recording_text">Durée : %1$s • Appuyez sur Arrêter pour enregistrer</string>
+    <string name="notif_saved_title">Vidéo enregistrée avec succès</string>
+    <string name="notif_saved_text">Enregistré : %1$s</string>
+
+    <!-- Messages & Errors -->
+    <string name="msg_saved_success">Vidéo enregistrée avec succès : %1$s</string>
+    <string name="msg_permission_denied">L\'autorisation de capture d\'écran a été annulée.</string>
+    <string name="msg_mic_permission_needed">L\'autorisation du microphone est requise pour enregistrer l\'audio externe.</string>
+    <string name="msg_folder_selected">Dossier de sauvegarde mis à jour : %1$s</string>
+    <string name="msg_recording_error">Impossible de démarrer l\'enregistrement : %1$s</string>
+    <string name="msg_delete_success">Vidéo supprimée.</string>
+    <string name="msg_delete_failed">Impossible de supprimer la vidéo.</string>
+    <string name="err_create_folder_file">Impossible de créer le fichier vidéo dans le dossier choisi</string>
+    <string name="err_open_folder_file">Impossible d\'ouvrir le fichier de sortie dans le dossier choisi</string>
+    <string name="err_create_mediastore_file">Impossible de créer le fichier vidéo dans la galerie</string>
+    <string name="err_open_mediastore_file">Impossible d\'ouvrir l\'emplacement de sauvegarde</string>
+    <string name="err_finalize_video">Impossible de finaliser le fichier vidéo</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_app_logo">Logo Tatai Recorder</string>
+    <string name="cd_video_thumbnail">Miniature vidéo</string>
+    <string name="cd_record_icon">Icône d\'enregistrement</string>
+    <string name="cd_play_icon">Lire la vidéo</string>
+    <string name="cd_pause_icon">Mettre en pause</string>
+    <string name="cd_stop_icon">Arrêter l\'enregistrement</string>
+    <string name="cd_folder_icon">Dossier de sauvegarde</string>
+    <string name="cd_delete_icon">Supprimer la vidéo</string>
+    <string name="cd_share_icon">Partager la vidéo</string>
+</resources>

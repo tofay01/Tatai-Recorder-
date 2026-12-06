@@ -1,0 +1,579 @@
+package com.example.ui
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.outlined.FiberManualRecord
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.R
+import com.example.model.AudioSourceMode
+import com.example.model.RecordedVideo
+import com.example.recorder.RecorderStatus
+import com.example.ui.components.TvFocusableSurface
+import com.example.ui.screens.LibraryScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.StudioScreen
+import com.example.ui.screens.VideoPlayerOverlay
+import com.example.ui.theme.BrightGoldFocus
+import com.example.ui.theme.GoldOuterHalo
+import com.example.ui.theme.LuxuryGold
+import com.example.util.resolveLayoutDirection
+import com.example.util.withAppLanguage
+
+@Composable
+fun TvRecorderApp(
+    viewModel: RecorderViewModel = viewModel()
+) {
+    val activityContext = LocalContext.current
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val localizedContext = remember(activityContext, settings.language) {
+        activityContext.withAppLanguage(settings.language)
+    }
+    val layoutDirection = remember(activityContext, settings.language) {
+        resolveLayoutDirection(activityContext, settings.language)
+    }
+    val runtimeState by viewModel.runtimeState.collectAsStateWithLifecycle()
+    val videos by viewModel.videos.collectAsStateWithLifecycle()
+    val isLoadingVideos by viewModel.isLoadingVideos.collectAsStateWithLifecycle()
+    val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
+    val pendingDeleteVideo by viewModel.pendingDeleteVideo.collectAsStateWithLifecycle()
+    val playingVideo by viewModel.playingVideo.collectAsStateWithLifecycle()
+
+    var currentDestination by rememberSaveable { mutableStateOf(TvDestination.STUDIO) }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(snackbarMessage) {
+        val msg = snackbarMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(msg)
+        viewModel.clearSnackbar()
+    }
+
+    // Back button returns from secondary screens to Studio
+    BackHandler(enabled = currentDestination != TvDestination.STUDIO && playingVideo == null) {
+        currentDestination = TvDestination.STUDIO
+    }
+
+    val mediaProjectionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data
+        if (result.resultCode == android.app.Activity.RESULT_OK && data != null) {
+            viewModel.onMediaProjectionGranted(result.resultCode, data)
+        } else {
+            viewModel.onMediaProjectionDenied()
+        }
+    }
+
+    fun launchMediaProjectionPrompt() {
+        val manager = activityContext.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        mediaProjectionLauncher.launch(manager.createScreenCaptureIntent())
+    }
+
+    val micPermissionForRecordingLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            launchMediaProjectionPrompt()
+        } else {
+            viewModel.showMessage(localizedContext.getString(R.string.msg_mic_permission_needed))
+            viewModel.setAudioMode(AudioSourceMode.NONE)
+            launchMediaProjectionPrompt()
+        }
+    }
+
+    val micPermissionForSettingLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.setAudioMode(AudioSourceMode.MICROPHONE)
+        } else {
+            viewModel.showMessage(localizedContext.getString(R.string.msg_mic_permission_needed))
+        }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        // Proceed with recording prompt regardless of notification choice
+        if (settings.audioMode == AudioSourceMode.MICROPHONE &&
+            ContextCompat.checkSelfPermission(activityContext, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+        ) {
+            micPermissionForRecordingLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        } else {
+            launchMediaProjectionPrompt()
+        }
+    }
+
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { treeUri ->
+        viewModel.onCustomFolderPicked(treeUri)
+    }
+
+    fun startRecordingFlow() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(activityContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        if (settings.audioMode == AudioSourceMode.MICROPHONE &&
+            ContextCompat.checkSelfPermission(activityContext, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+        ) {
+            micPermissionForRecordingLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        launchMediaProjectionPrompt()
+    }
+
+    fun selectAudioModeFlow(mode: AudioSourceMode) {
+        if (mode == AudioSourceMode.MICROPHONE &&
+            ContextCompat.checkSelfPermission(activityContext, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+        ) {
+            micPermissionForSettingLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        } else {
+            viewModel.setAudioMode(mode)
+        }
+    }
+
+    fun shareVideo(video: RecordedVideo) {
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "video/mp4"
+            putExtra(Intent.EXTRA_STREAM, video.uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        activityContext.startActivity(Intent.createChooser(shareIntent, video.displayName))
+    }
+
+    CompositionLocalProvider(
+        LocalContext provides localizedContext,
+        LocalConfiguration provides localizedContext.resources.configuration,
+        LocalLayoutDirection provides layoutDirection
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useNavigationRail = maxWidth >= 600.dp
+            val isRecordingActive = runtimeState.status == RecorderStatus.RECORDING ||
+                runtimeState.status == RecorderStatus.PAUSED
+
+            if (useNavigationRail) {
+                Scaffold(
+                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                    containerColor = MaterialTheme.colorScheme.background,
+                    contentWindowInsets = WindowInsets.safeDrawing
+                ) { innerPadding ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    ) {
+                        NavigationRail(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.fillMaxHeight(),
+                            header = {
+                                Image(
+                                    painter = painterResource(id = R.drawable.img_launcher_icon_fg_1796570754249),
+                                    contentDescription = stringResource(R.string.cd_app_logo),
+                                    modifier = Modifier
+                                        .padding(top = 12.dp, bottom = 12.dp)
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                )
+                            }
+                        ) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            TvNavRailItem(
+                                selected = currentDestination == TvDestination.STUDIO,
+                                onClick = { currentDestination = TvDestination.STUDIO },
+                                label = stringResource(R.string.nav_studio),
+                                icon = {
+                                    BadgedBox(
+                                        badge = {
+                                            if (isRecordingActive) {
+                                                Badge(containerColor = MaterialTheme.colorScheme.primary)
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = if (currentDestination == TvDestination.STUDIO) {
+                                                Icons.Filled.FiberManualRecord
+                                            } else {
+                                                Icons.Outlined.FiberManualRecord
+                                            },
+                                            contentDescription = stringResource(R.string.nav_studio)
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.testTag("nav_studio")
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            TvNavRailItem(
+                                selected = currentDestination == TvDestination.LIBRARY,
+                                onClick = {
+                                    currentDestination = TvDestination.LIBRARY
+                                    viewModel.refreshVideos()
+                                },
+                                label = stringResource(R.string.nav_library),
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentDestination == TvDestination.LIBRARY) {
+                                            Icons.Filled.VideoLibrary
+                                        } else {
+                                            Icons.Outlined.VideoLibrary
+                                        },
+                                        contentDescription = stringResource(R.string.nav_library)
+                                    )
+                                },
+                                modifier = Modifier.testTag("nav_library")
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            TvNavRailItem(
+                                selected = currentDestination == TvDestination.SETTINGS,
+                                onClick = { currentDestination = TvDestination.SETTINGS },
+                                label = stringResource(R.string.nav_settings),
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentDestination == TvDestination.SETTINGS) {
+                                            Icons.Filled.Settings
+                                        } else {
+                                            Icons.Outlined.Settings
+                                        },
+                                        contentDescription = stringResource(R.string.nav_settings)
+                                    )
+                                },
+                                modifier = Modifier.testTag("nav_settings")
+                            )
+                        }
+
+                        Box(
+                            contentAlignment = Alignment.TopCenter,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .widthIn(max = 1120.dp)
+                                    .fillMaxSize()
+                            ) {
+                                DestinationContent(
+                                    destination = currentDestination,
+                                    viewModel = viewModel,
+                                    settings = settings,
+                                    runtimeState = runtimeState,
+                                    videos = videos,
+                                    isLoadingVideos = isLoadingVideos,
+                                    pendingDeleteVideo = pendingDeleteVideo,
+                                    onStartRecordingClick = { startRecordingFlow() },
+                                    onChooseFolderClick = { folderPickerLauncher.launch(null) },
+                                    onSelectAudioMode = { selectAudioModeFlow(it) },
+                                    onNavigate = { currentDestination = it },
+                                    onShareVideo = { shareVideo(it) }
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Scaffold(
+                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                    containerColor = MaterialTheme.colorScheme.background,
+                    contentWindowInsets = WindowInsets.safeDrawing,
+                    bottomBar = {
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+                        ) {
+                            NavigationBarItem(
+                                selected = currentDestination == TvDestination.STUDIO,
+                                onClick = { currentDestination = TvDestination.STUDIO },
+                                icon = {
+                                    BadgedBox(
+                                        badge = {
+                                            if (isRecordingActive) {
+                                                Badge(containerColor = MaterialTheme.colorScheme.primary)
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = if (currentDestination == TvDestination.STUDIO) {
+                                                Icons.Filled.FiberManualRecord
+                                            } else {
+                                                Icons.Outlined.FiberManualRecord
+                                            },
+                                            contentDescription = stringResource(R.string.nav_studio)
+                                        )
+                                    }
+                                },
+                                label = { Text(stringResource(R.string.nav_studio)) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.secondary,
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer
+                                ),
+                                modifier = Modifier.testTag("nav_studio_bottom")
+                            )
+                            NavigationBarItem(
+                                selected = currentDestination == TvDestination.LIBRARY,
+                                onClick = {
+                                    currentDestination = TvDestination.LIBRARY
+                                    viewModel.refreshVideos()
+                                },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentDestination == TvDestination.LIBRARY) {
+                                            Icons.Filled.VideoLibrary
+                                        } else {
+                                            Icons.Outlined.VideoLibrary
+                                        },
+                                        contentDescription = stringResource(R.string.nav_library)
+                                    )
+                                },
+                                label = { Text(stringResource(R.string.nav_library)) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.secondary,
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer
+                                ),
+                                modifier = Modifier.testTag("nav_library_bottom")
+                            )
+                            NavigationBarItem(
+                                selected = currentDestination == TvDestination.SETTINGS,
+                                onClick = { currentDestination = TvDestination.SETTINGS },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentDestination == TvDestination.SETTINGS) {
+                                            Icons.Filled.Settings
+                                        } else {
+                                            Icons.Outlined.Settings
+                                        },
+                                        contentDescription = stringResource(R.string.nav_settings)
+                                    )
+                                },
+                                label = { Text(stringResource(R.string.nav_settings)) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.secondary,
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer
+                                ),
+                                modifier = Modifier.testTag("nav_settings_bottom")
+                            )
+                        }
+                    }
+                ) { innerPadding ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    ) {
+                        DestinationContent(
+                            destination = currentDestination,
+                            viewModel = viewModel,
+                            settings = settings,
+                            runtimeState = runtimeState,
+                            videos = videos,
+                            isLoadingVideos = isLoadingVideos,
+                            pendingDeleteVideo = pendingDeleteVideo,
+                            onStartRecordingClick = { startRecordingFlow() },
+                            onChooseFolderClick = { folderPickerLauncher.launch(null) },
+                            onSelectAudioMode = { selectAudioModeFlow(it) },
+                            onNavigate = { currentDestination = it },
+                            onShareVideo = { shareVideo(it) }
+                        )
+                    }
+                }
+            }
+        }
+
+        val activeVideo = playingVideo
+        if (activeVideo != null) {
+            VideoPlayerOverlay(
+                video = activeVideo,
+                onClose = { viewModel.closePlayer() }
+            )
+        }
+    }
+    }
+}
+
+@Composable
+private fun TvNavRailItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    icon: @Composable () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    TvFocusableSurface(
+        onClick = onClick,
+        selected = selected,
+        shape = RoundedCornerShape(16.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier
+            .padding(horizontal = 8.dp)
+            .width(84.dp)
+    ) { isFocused ->
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp, horizontal = 6.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.material3.LocalContentColor provides when {
+                        isFocused -> GoldOuterHalo
+                        selected -> BrightGoldFocus
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                ) {
+                    icon()
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (selected || isFocused) FontWeight.Bold else FontWeight.Medium,
+                color = when {
+                    isFocused -> GoldOuterHalo
+                    selected -> LuxuryGold
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun DestinationContent(
+    destination: TvDestination,
+    viewModel: RecorderViewModel,
+    settings: com.example.model.RecordingSettings,
+    runtimeState: com.example.recorder.RecordingRuntimeState,
+    videos: List<RecordedVideo>,
+    isLoadingVideos: Boolean,
+    pendingDeleteVideo: RecordedVideo?,
+    onStartRecordingClick: () -> Unit,
+    onChooseFolderClick: () -> Unit,
+    onSelectAudioMode: (AudioSourceMode) -> Unit,
+    onNavigate: (TvDestination) -> Unit,
+    onShareVideo: (RecordedVideo) -> Unit
+) {
+    when (destination) {
+        TvDestination.STUDIO -> StudioScreen(
+            settings = settings,
+            runtimeState = runtimeState,
+            recentVideos = videos,
+            onStartRecordingClick = onStartRecordingClick,
+            onPauseResumeClick = { viewModel.pauseOrResumeRecording() },
+            onStopClick = { viewModel.stopRecording() },
+            onCancelCountdownClick = { viewModel.cancelCountdown() },
+            onChooseFolderClick = onChooseFolderClick,
+            onOpenSettingsClick = { onNavigate(TvDestination.SETTINGS) },
+            onSelectLanguage = { viewModel.setLanguage(it) },
+            onPlayVideoClick = { viewModel.openPlayer(it) },
+            onOpenLibraryClick = {
+                onNavigate(TvDestination.LIBRARY)
+                viewModel.refreshVideos()
+            }
+        )
+
+        TvDestination.LIBRARY -> LibraryScreen(
+            videos = videos,
+            isLoading = isLoadingVideos,
+            pendingDeleteVideo = pendingDeleteVideo,
+            loadThumbnail = { uri -> viewModel.loadThumbnail(uri) },
+            onRefresh = { viewModel.refreshVideos() },
+            onPlay = { viewModel.openPlayer(it) },
+            onShare = onShareVideo,
+            onRequestDelete = { viewModel.requestDelete(it) },
+            onConfirmDelete = { viewModel.confirmDelete() },
+            onCancelDelete = { viewModel.cancelDelete() }
+        )
+
+        TvDestination.SETTINGS -> SettingsScreen(
+            settings = settings,
+            onSelectLanguage = { viewModel.setLanguage(it) },
+            onSelectResolution = { viewModel.setResolution(it) },
+            onSelectFrameRate = { viewModel.setFrameRate(it) },
+            onSelectBitrate = { viewModel.setBitrate(it) },
+            onSelectAudioMode = onSelectAudioMode,
+            onSelectCountdown = { viewModel.setCountdown(it) },
+            onChooseFolder = onChooseFolderClick,
+            onResetFolder = { viewModel.resetToDefaultFolder() }
+        )
+    }
+}
