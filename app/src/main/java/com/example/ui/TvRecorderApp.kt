@@ -213,6 +213,17 @@ fun TvRecorderApp(
         }
     }
 
+    fun openAppInfoSettings() {
+        runCatching {
+            activityContext.startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:${activityContext.packageName}")
+                )
+            )
+        }
+    }
+
     val micPermissionForRecordingLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -450,6 +461,7 @@ fun TvRecorderApp(
                                     onStartRecordingClick = { startRecordingFlow() },
                                     onChooseFolderClick = { folderPickerLauncher.launch(null) },
                                     onOpenAccessibilitySettings = { openAccessibilitySettingsOnly() },
+                                    onOpenAppInfo = { openAppInfoSettings() },
                                     onSelectAudioMode = { selectAudioModeFlow(it) },
                                     onNavigate = { currentDestination = it },
                                     onShareVideo = { shareVideo(it) }
@@ -559,6 +571,7 @@ fun TvRecorderApp(
                             onStartRecordingClick = { startRecordingFlow() },
                             onChooseFolderClick = { folderPickerLauncher.launch(null) },
                             onOpenAccessibilitySettings = { openAccessibilitySettingsOnly() },
+                            onOpenAppInfo = { openAppInfoSettings() },
                             onSelectAudioMode = { selectAudioModeFlow(it) },
                             onNavigate = { currentDestination = it },
                             onShareVideo = { shareVideo(it) }
@@ -682,10 +695,25 @@ fun TvRecorderApp(
                     )
                 },
                 text = {
-                    Text(
-                        text = stringResource(R.string.a11y_dialog_message),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = stringResource(R.string.a11y_dialog_message),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        TvFocusableSurface(
+                            onClick = { openAppInfoSettings() },
+                            shape = RoundedCornerShape(10.dp),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.testTag("a11y_app_info_button")
+                        ) {
+                            Text(
+                                text = stringResource(R.string.remote_app_info_btn),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                            )
+                        }
+                    }
                 },
                 confirmButton = {
                     TvFocusableSurface(
@@ -880,6 +908,7 @@ private fun DestinationContent(
     onStartRecordingClick: () -> Unit,
     onChooseFolderClick: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
+    onOpenAppInfo: () -> Unit,
     onSelectAudioMode: (AudioSourceMode) -> Unit,
     onNavigate: (TvDestination) -> Unit,
     onShareVideo: (RecordedVideo) -> Unit
@@ -922,6 +951,7 @@ private fun DestinationContent(
             settings = settings,
             isRemoteAccessibilityEnabled = isRemoteAccessibilityEnabled,
             onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+            onOpenAppInfo = onOpenAppInfo,
             onSelectLanguage = { viewModel.setLanguage(it) },
             onSelectResolution = { viewModel.setResolution(it) },
             onSelectFrameRate = { viewModel.setFrameRate(it) },

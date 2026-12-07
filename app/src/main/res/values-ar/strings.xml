@@ -18,7 +18,7 @@
     <string name="action_pause_recording">إيقاف مؤقت</string>
     <string name="action_resume_recording">استئناف</string>
     <string name="action_cancel_countdown">إلغاء العد التنازلي</string>
-    <string name="hint_remote_tip">نصيحة للريموت: أثناء تسجيل أي تطبيق أو قناة، اضغط مطولاً على زر OK في الريموت لإيقاف التسجيل وحفظه مباشرة.</string>
+    <string name="hint_remote_tip">إيقاف وحفظ من أي تطبيق: اضغط Vol+ ثم Vol- بسرعة (تعمل مباشرة)، أو اضغط مطولاً على OK (عند تفعيل خدمة OK).</string>
 
     <!-- Quick Spec Summary -->
     <string name="label_resolution">الدقة</string>
@@ -115,8 +115,9 @@
     <string name="remote_shortcut_enabled">مفعّل (اضغط مطولاً OK)</string>
     <string name="remote_shortcut_disabled">اضغط للتفعيل</string>
     <string name="remote_shortcut_enable_btn">فتح إعدادات إمكانية الوصول</string>
-    <string name="a11y_dialog_title">إيقاف التسجيل بالضغط المطوّل على OK</string>
-    <string name="a11y_dialog_message">فعّل خدمة "إيقاف التسجيل بزر OK - Tatai" من إمكانية الوصول مرة واحدة، وبعدها يكفي الضغط المطوّل على زر OK في الريموت لإيقاف وحفظ التسجيل مباشرة من أي تطبيق أو قناة.</string>
-    <string name="a11y_dialog_grant">تفعيل من الإعدادات</string>
-    <string name="a11y_dialog_skip">المتابعة بدون اختصار</string>
+    <string name="remote_app_info_btn">معلومات التطبيق (فك القيد)</string>
+    <string name="a11y_dialog_title">طرق إيقاف التسجيل بالريموت</string>
+    <string name="a11y_dialog_message">• طريقة فورية (تعمل مباشرة): اضغط Vol+ ثم Vol- بسرعة في الريموت لإيقاف وحفظ التسجيل في أي وقت.\n• الإيقاف بزر OK: فعّل «إيقاف التسجيل بزر OK - Tatai» في إمكانية الوصول (في أندرويد 13+ افتح معلومات التطبيق أولاً ← ⋮ ← السماح بالإعدادات المقيدة).</string>
+    <string name="a11y_dialog_grant">تفعيل من إمكانية الوصول</string>
+    <string name="a11y_dialog_skip">متابعة (استخدام Vol+ / Vol-)</string>
 </resources>

@@ -31,6 +31,9 @@ object RecordingStateHolder {
     @Volatile
     var isAppForeground: Boolean = true
 
+    @Volatile
+    var onRemoteStopRequested: (() -> Unit)? = null
+
     fun setCountdown(seconds: Int) {
         _state.update {
             it.copy(

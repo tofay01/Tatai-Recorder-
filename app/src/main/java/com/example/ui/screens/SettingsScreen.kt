@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Hd
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
@@ -54,6 +55,7 @@ fun SettingsScreen(
     settings: RecordingSettings,
     isRemoteAccessibilityEnabled: Boolean,
     onOpenAccessibilitySettings: () -> Unit,
+    onOpenAppInfo: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectResolution: (VideoResolution) -> Unit,
     onSelectFrameRate: (FrameRate) -> Unit,
@@ -94,27 +96,55 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(12.dp))
-            TvFocusableSurface(
-                onClick = onOpenAccessibilitySettings,
-                shape = RoundedCornerShape(14.dp),
-                selected = isRemoteAccessibilityEnabled,
-                modifier = Modifier.testTag("settings_accessibility_button")
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                TvFocusableSurface(
+                    onClick = onOpenAccessibilitySettings,
+                    shape = RoundedCornerShape(14.dp),
+                    selected = isRemoteAccessibilityEnabled,
+                    modifier = Modifier.testTag("settings_accessibility_button")
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.SettingsRemote,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.remote_shortcut_enable_btn),
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.SettingsRemote,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.remote_shortcut_enable_btn),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+
+                TvFocusableSurface(
+                    onClick = onOpenAppInfo,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.testTag("settings_app_info_button")
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.remote_app_info_btn),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
                 }
             }
         }

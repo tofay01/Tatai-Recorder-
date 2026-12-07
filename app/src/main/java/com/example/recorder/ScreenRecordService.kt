@@ -6,8 +6,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -15,6 +17,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.media.AudioManager
 import android.media.MediaRecorder
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -24,15 +27,17 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
 import com.example.data.OutputRecordingTarget
@@ -88,6 +93,11 @@ class ScreenRecordService : Service() {
         private const val SAVED_CHANNEL_ID = "tv_screen_saved_channel"
         private const val NOTIFICATION_ID = 4101
         private const val SAVED_NOTIFICATION_ID = 4102
+        private const val ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
+        private const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
+        private const val EXTRA_VOLUME_STREAM_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE"
+        private const val EXTRA_PREV_VOLUME_STREAM_VALUE = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE"
+        private const val VOLUME_COMBO_WINDOW_MS = 1200L
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -113,6 +123,59 @@ class ScreenRecordService : Service() {
     private var overlayLayoutParams: WindowManager.LayoutParams? = null
     private var overlayDotBright: Boolean = true
     private var mediaSession: MediaSession? = null
+    private var isStopping: Boolean = false
+    private var isReceiverRegistered: Boolean = false
+    private var lastVolumeDirection: Int = 0
+    private var lastVolumeStreamType: Int = -1
+    private var lastVolumeChangeTimeMs: Long = 0L
+
+    private val remoteStopReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    if (mediaRecorder != null && !isStopping) {
+                        stopRecordingInternal(fromSystemStop = false)
+                    }
+                }
+
+                ACTION_VOLUME_CHANGED -> {
+                    if (mediaRecorder == null || isStopping) return
+                    val streamType = intent.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, -1)
+                    if (streamType != AudioManager.STREAM_MUSIC &&
+                        streamType != AudioManager.STREAM_RING &&
+                        streamType != AudioManager.STREAM_SYSTEM
+                    ) {
+                        return
+                    }
+                    val newVol = intent.getIntExtra(EXTRA_VOLUME_STREAM_VALUE, -1)
+                    val prevVol = intent.getIntExtra(EXTRA_PREV_VOLUME_STREAM_VALUE, -1)
+                    if (newVol < 0 || prevVol < 0 || newVol == prevVol) return
+
+                    val direction = if (newVol > prevVol) 1 else -1
+                    val now = SystemClock.uptimeMillis()
+                    if (lastVolumeDirection != 0 &&
+                        lastVolumeStreamType == streamType &&
+                        direction != lastVolumeDirection &&
+                        now - lastVolumeChangeTimeMs <= VOLUME_COMBO_WINDOW_MS
+                    ) {
+                        lastVolumeDirection = 0
+                        lastVolumeStreamType = -1
+                        lastVolumeChangeTimeMs = 0L
+                        Toast.makeText(
+                            localizedContext,
+                            localizedContext.getString(R.string.msg_stopping_recording),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        stopRecordingInternal(fromSystemStop = false)
+                    } else {
+                        lastVolumeDirection = direction
+                        lastVolumeStreamType = streamType
+                        lastVolumeChangeTimeMs = now
+                    }
+                }
+            }
+        }
+    }
 
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
@@ -317,7 +380,12 @@ class ScreenRecordService : Service() {
             recorder.start()
             elapsedSeconds = 0L
             isPaused = false
+            isStopping = false
+            RecordingStateHolder.onRemoteStopRequested = {
+                stopRecordingInternal(fromSystemStop = false)
+            }
             RecordingStateHolder.setRecordingStarted(target.displayName)
+            registerRemoteStopReceiver()
             setupMediaSession()
             showFloatingOverlay()
             startTimerLoop()
@@ -364,6 +432,10 @@ class ScreenRecordService : Service() {
     }
 
     private fun stopRecordingInternal(fromSystemStop: Boolean) {
+        if (isStopping) return
+        isStopping = true
+        RecordingStateHolder.onRemoteStopRequested = null
+        unregisterRemoteStopReceiver()
         countdownJob?.cancel()
         countdownJob = null
         timerJob?.cancel()
@@ -423,11 +495,14 @@ class ScreenRecordService : Service() {
         isPaused = false
         releaseMediaSession()
         removeFloatingOverlay()
+        isStopping = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
     private fun cleanupOnFailure() {
+        RecordingStateHolder.onRemoteStopRequested = null
+        unregisterRemoteStopReceiver()
         countdownJob?.cancel()
         countdownJob = null
         timerJob?.cancel()
@@ -751,6 +826,40 @@ class ScreenRecordService : Service() {
         mediaSession = null
     }
 
+    private fun registerRemoteStopReceiver() {
+        if (isReceiverRegistered) return
+        lastVolumeDirection = 0
+        lastVolumeStreamType = -1
+        lastVolumeChangeTimeMs = 0L
+        val filter = IntentFilter().apply {
+            addAction(ACTION_VOLUME_CHANGED)
+            addAction(Intent.ACTION_SCREEN_OFF)
+        }
+        try {
+            ContextCompat.registerReceiver(
+                this,
+                remoteStopReceiver,
+                filter,
+                ContextCompat.RECEIVER_EXPORTED
+            )
+            isReceiverRegistered = true
+        } catch (_: Exception) {
+            isReceiverRegistered = false
+        }
+    }
+
+    private fun unregisterRemoteStopReceiver() {
+        if (!isReceiverRegistered) return
+        try {
+            unregisterReceiver(remoteStopReceiver)
+        } catch (_: Exception) {
+        }
+        isReceiverRegistered = false
+        lastVolumeDirection = 0
+        lastVolumeStreamType = -1
+        lastVolumeChangeTimeMs = 0L
+    }
+
     private fun resolveDisplayDimensions(): Triple<Int, Int, Int> {
         val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val densityDpi = resources.displayMetrics.densityDpi
@@ -877,6 +986,8 @@ class ScreenRecordService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        RecordingStateHolder.onRemoteStopRequested = null
+        unregisterRemoteStopReceiver()
         releaseMediaSession()
         removeFloatingOverlay()
         serviceScope.cancel()

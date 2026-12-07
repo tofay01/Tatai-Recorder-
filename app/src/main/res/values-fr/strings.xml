@@ -18,7 +18,7 @@
     <string name="action_pause_recording">Pause</string>
     <string name="action_resume_recording">Reprendre</string>
     <string name="action_cancel_countdown">Annuler le compte à rebours</string>
-    <string name="hint_remote_tip">Astuce télécommande : pendant l\'enregistrement, maintenez le bouton OK enfoncé pour arrêter et sauvegarder directement.</string>
+    <string name="hint_remote_tip">Arrêt rapide : appuyez sur Vol+ puis Vol- (immédiat), ou maintenez OK enfoncé (si le raccourci OK est actif).</string>
 
     <!-- Quick Spec Summary -->
     <string name="label_resolution">Résolution</string>
@@ -115,8 +115,9 @@
     <string name="remote_shortcut_enabled">Appui long OK actif</string>
     <string name="remote_shortcut_disabled">Appuyer pour activer</string>
     <string name="remote_shortcut_enable_btn">Ouvrir Accessibilité</string>
-    <string name="a11y_dialog_title">Arrêter l\'enregistrement en maintenant OK</string>
-    <string name="a11y_dialog_message">Activez « Arrêt par bouton OK - Tatai » dans Accessibilité une seule fois : il vous suffira ensuite de maintenir le bouton OK de la télécommande pour arrêter et sauvegarder la vidéo depuis n\'importe quelle application.</string>
+    <string name="remote_app_info_btn">Infos appli (Débloquer)</string>
+    <string name="a11y_dialog_title">Arrêter avec la télécommande</string>
+    <string name="a11y_dialog_message">• Immédiat (sans réglage) : appuyez rapidement sur Vol+ puis Vol- pour arrêter et sauvegarder.\n• Maintenir OK : activez « Arrêt par bouton OK - Tatai » dans Accessibilité (sur Android 13+, ouvrez Infos appli → menu ⋮ → Autoriser les paramètres restreints).</string>
     <string name="a11y_dialog_grant">Activer dans Accessibilité</string>
-    <string name="a11y_dialog_skip">Continuer sans raccourci</string>
+    <string name="a11y_dialog_skip">Continuer (utiliser Vol+ / Vol-)</string>
 </resources>

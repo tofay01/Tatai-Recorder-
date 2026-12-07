@@ -18,7 +18,7 @@
     <string name="action_pause_recording">Pause</string>
     <string name="action_resume_recording">Resume</string>
     <string name="action_cancel_countdown">Cancel Countdown</string>
-    <string name="hint_remote_tip">Remote Tip: While recording any TV app or channel, press and hold OK on your remote to stop &amp; save directly.</string>
+    <string name="hint_remote_tip">Stop &amp; Save anytime: Press Vol+ then Vol- quickly (no setup), or hold OK (when Hold OK is active).</string>
 
     <!-- Quick Spec Summary -->
     <string name="label_resolution">Resolution</string>
@@ -115,8 +115,9 @@
     <string name="remote_shortcut_enabled">Hold OK Active</string>
     <string name="remote_shortcut_disabled">Tap to Enable</string>
     <string name="remote_shortcut_enable_btn">Open Accessibility Settings</string>
-    <string name="a11y_dialog_title">Stop Recording by Holding OK</string>
-    <string name="a11y_dialog_message">Turn on "Tatai Recorder Remote Stop" in Accessibility Settings so pressing and holding the OK button on your remote stops and saves recording directly from any TV app or channel.</string>
+    <string name="remote_app_info_btn">App Info (Unlock Restricted)</string>
+    <string name="a11y_dialog_title">Stop Recording With Remote</string>
+    <string name="a11y_dialog_message">• Built-in (Ready Now): Press Vol+ then Vol- quickly on your remote to stop &amp; save anytime.\n• Hold OK: Enable "Tatai Recorder Remote Stop" in Accessibility. On Android 13+, first open App Info → ⋮ menu → Allow restricted settings.</string>
     <string name="a11y_dialog_grant">Enable in Accessibility</string>
-    <string name="a11y_dialog_skip">Continue Without It</string>
+    <string name="a11y_dialog_skip">Continue (Use Vol+ / Vol-)</string>
 </resources>

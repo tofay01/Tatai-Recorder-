@@ -17,7 +17,8 @@ import com.example.R
 class RemoteControlAccessibilityService : AccessibilityService() {
 
     companion object {
-        private const val LONG_PRESS_OK_MS = 600L
+        private const val LONG_PRESS_OK_MS = 450L
+        private const val VOLUME_COMBO_WINDOW_MS = 1200L
 
         fun isEnabled(context: Context): Boolean {
             val enabledServices = Settings.Secure.getString(
@@ -39,6 +40,9 @@ class RemoteControlAccessibilityService : AccessibilityService() {
     private var okDownKeyCode = KeyEvent.KEYCODE_UNKNOWN
     private var okDownTimestamp = 0L
 
+    private var lastVolumeKeyCode = KeyEvent.KEYCODE_UNKNOWN
+    private var lastVolumeKeyTimestamp = 0L
+
     private val longPressOkRunnable = Runnable {
         if (okDownActive && !okLongPressTriggered) {
             triggerStopRecording()
@@ -48,26 +52,29 @@ class RemoteControlAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         serviceInfo = serviceInfo?.apply {
-            flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+            eventTypes = AccessibilityEvent.TYPES_ALL_MASK
+            flags = flags or
+                AccessibilityServiceInfo.DEFAULT or
+                AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
         }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
 
     override fun onInterrupt() {
-        resetOkState()
+        resetState()
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        resetOkState()
+        resetState()
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val status = RecordingStateHolder.state.value.status
         val isRecording = status == RecorderStatus.RECORDING || status == RecorderStatus.PAUSED
-        if (!isRecording || RecordingStateHolder.isAppForeground) {
-            resetOkState()
+        if (!isRecording) {
+            resetState()
             return false
         }
 
@@ -81,14 +88,41 @@ class RemoteControlAccessibilityService : AccessibilityService() {
                 return true
             }
 
+            KeyEvent.KEYCODE_VOLUME_UP,
+            KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                handleVolumeComboKey(event)
+                // Always return false so TV volume keys continue working normally
+                return false
+            }
+
             KeyEvent.KEYCODE_DPAD_CENTER,
             KeyEvent.KEYCODE_ENTER,
-            KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+            KeyEvent.KEYCODE_NUMPAD_ENTER,
+            KeyEvent.KEYCODE_BUTTON_A,
+            KeyEvent.KEYCODE_BUTTON_SELECT -> {
                 return handleOkKey(event)
             }
         }
 
         return false
+    }
+
+    private fun handleVolumeComboKey(event: KeyEvent) {
+        if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0) return
+        val now = SystemClock.uptimeMillis()
+        val oppositeKey = if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
+            KeyEvent.KEYCODE_VOLUME_DOWN
+        } else {
+            KeyEvent.KEYCODE_VOLUME_UP
+        }
+        if (lastVolumeKeyCode == oppositeKey && now - lastVolumeKeyTimestamp <= VOLUME_COMBO_WINDOW_MS) {
+            lastVolumeKeyCode = KeyEvent.KEYCODE_UNKNOWN
+            lastVolumeKeyTimestamp = 0L
+            stopRecordingService()
+        } else {
+            lastVolumeKeyCode = event.keyCode
+            lastVolumeKeyTimestamp = now
+        }
     }
 
     private fun handleOkKey(event: KeyEvent): Boolean {
@@ -100,16 +134,22 @@ class RemoteControlAccessibilityService : AccessibilityService() {
                     okDownKeyCode = event.keyCode
                     okDownTimestamp = SystemClock.uptimeMillis()
                     handler.removeCallbacks(longPressOkRunnable)
-                    handler.postDelayed(longPressOkRunnable, LONG_PRESS_OK_MS)
-                    // Return false so short OK taps still reach the TV app normally
-                    false
+                    if ((event.flags and KeyEvent.FLAG_LONG_PRESS) != 0) {
+                        triggerStopRecording()
+                        true
+                    } else {
+                        handler.postDelayed(longPressOkRunnable, LONG_PRESS_OK_MS)
+                        // Return false so short OK taps still reach the TV app normally
+                        false
+                    }
                 } else {
                     if (okLongPressTriggered && event.keyCode == okDownKeyCode) {
                         true
                     } else if (
-                        okDownActive &&
-                        event.keyCode == okDownKeyCode &&
-                        SystemClock.uptimeMillis() - okDownTimestamp >= LONG_PRESS_OK_MS
+                        (event.flags and KeyEvent.FLAG_LONG_PRESS) != 0 ||
+                        (okDownActive &&
+                            event.keyCode == okDownKeyCode &&
+                            SystemClock.uptimeMillis() - okDownTimestamp >= LONG_PRESS_OK_MS)
                     ) {
                         triggerStopRecording()
                         true
@@ -141,24 +181,44 @@ class RemoteControlAccessibilityService : AccessibilityService() {
     }
 
     private fun stopRecordingService() {
+        handler.post {
+            val directStop = RecordingStateHolder.onRemoteStopRequested
+            if (directStop != null) {
+                try {
+                    directStop.invoke()
+                } catch (_: Exception) {
+                    sendStopIntentFallback()
+                }
+            } else {
+                sendStopIntentFallback()
+            }
+            try {
+                Toast.makeText(
+                    applicationContext,
+                    getString(R.string.msg_stopping_recording),
+                    Toast.LENGTH_SHORT
+                ).show()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun sendStopIntentFallback() {
         try {
             val stopIntent = Intent(this, ScreenRecordService::class.java).apply {
                 action = ScreenRecordService.ACTION_STOP
             }
             startService(stopIntent)
-            Toast.makeText(
-                applicationContext,
-                getString(R.string.msg_stopping_recording),
-                Toast.LENGTH_SHORT
-            ).show()
         } catch (_: Exception) {
         }
     }
 
-    private fun resetOkState() {
+    private fun resetState() {
         handler.removeCallbacks(longPressOkRunnable)
         okDownActive = false
         okLongPressTriggered = false
         okDownKeyCode = KeyEvent.KEYCODE_UNKNOWN
+        lastVolumeKeyCode = KeyEvent.KEYCODE_UNKNOWN
+        lastVolumeKeyTimestamp = 0L
     }
 }
