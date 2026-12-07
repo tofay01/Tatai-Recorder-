@@ -120,4 +120,17 @@
     <string name="a11y_dialog_message">• Immédiat (sans réglage) : appuyez rapidement sur Vol+ puis Vol- pour arrêter et sauvegarder.\n• Maintenir OK : activez « Arrêt par bouton OK - Tatai » dans Accessibilité (sur Android 13+, ouvrez Infos appli → menu ⋮ → Autoriser les paramètres restreints).</string>
     <string name="a11y_dialog_grant">Activer dans Accessibilité</string>
     <string name="a11y_dialog_skip">Continuer (utiliser Vol+ / Vol-)</string>
+
+    <!-- About, Usage & Developer -->
+    <string name="about_app_title">À propos de Tatai Recorder</string>
+    <string name="about_app_description">Tatai Recorder est un studio d\'enregistrement d\'écran conçu spécialement pour Android TV et TV Box. Il permet de capturer vos chaînes, applications et tutoriels en Full HD ou HD avec navigation complète à la télécommande, sauvegarde sur stockage interne ou clé USB, et interface en arabe, français et anglais.</string>
+    <string name="how_to_use_title">Mode d\'emploi</string>
+    <string name="how_to_use_step_1">1. Réglez la résolution, les images/sec, l\'audio et le dossier de sauvegarde (Interne ou USB) dans Studio ou Paramètres.</string>
+    <string name="how_to_use_step_2">2. Appuyez sur Démarrer l\'enregistrement : pendant le compte à rebours de 5 s, l\'application se réduit automatiquement pour laisser place à votre chaîne ou application.</string>
+    <string name="how_to_use_step_3">3. Arrêtez et sauvegardez à tout moment en appuyant rapidement sur Vol+ puis Vol-, en maintenant OK (si activé), ou via le bouton Stop en haut à gauche.</string>
+    <string name="how_to_use_step_4">4. Visionnez, partagez ou gérez vos vidéos enregistrées à tout moment depuis l\'onglet Vidéos.</string>
+    <string name="developer_section_title">Développeur et édition</string>
+    <string name="developer_label">Développeur</string>
+    <string name="developer_name">abdellatif Tatai</string>
+    <string name="copyright_version_text">© Tous droits réservés • Édition 2027</string>
 </resources>

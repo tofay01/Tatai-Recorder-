@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,23 +25,33 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Hd
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.AppLanguage
@@ -48,6 +63,9 @@ import com.example.model.VideoBitrate
 import com.example.model.VideoResolution
 import com.example.ui.components.TvFocusableSurface
 import com.example.ui.components.TvOptionChip
+import com.example.ui.theme.BrightGoldFocus
+import com.example.ui.theme.GoldOuterHalo
+import com.example.ui.theme.LuxuryGold
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -353,6 +371,112 @@ fun SettingsScreen(
                 }
             }
         }
+
+        // About & How to Use (TV D-pad focusable so remote scrolls smoothly)
+        FocusableSettingGroupCard(
+            title = stringResource(R.string.about_app_title),
+            icon = Icons.Filled.MenuBook,
+            modifier = Modifier.testTag("settings_about_card")
+        ) {
+            Text(
+                text = stringResource(R.string.about_app_description),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            HorizontalDivider(color = LuxuryGold.copy(alpha = 0.25f))
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = stringResource(R.string.how_to_use_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = BrightGoldFocus
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            val steps = listOf(
+                stringResource(R.string.how_to_use_step_1),
+                stringResource(R.string.how_to_use_step_2),
+                stringResource(R.string.how_to_use_step_3),
+                stringResource(R.string.how_to_use_step_4)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                steps.forEach { step ->
+                    Text(
+                        text = step,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // Developer & Edition 2027
+        FocusableSettingGroupCard(
+            title = stringResource(R.string.developer_section_title),
+            icon = Icons.Filled.Person,
+            modifier = Modifier.testTag("settings_developer_card")
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.5.dp, LuxuryGold.copy(alpha = 0.8f)),
+                    modifier = Modifier.size(56.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.tatai_logo_icon),
+                        contentDescription = stringResource(R.string.cd_app_logo),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(14.dp))
+                    )
+                }
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = BrightGoldFocus
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "${stringResource(R.string.developer_label)}:",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = stringResource(R.string.developer_name),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = LuxuryGold.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.5f))
+                    ) {
+                        Text(
+                            text = stringResource(R.string.copyright_version_text),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = GoldOuterHalo,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -381,6 +505,58 @@ private fun SettingGroupCard(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun FocusableSettingGroupCard(
+    title: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val border = if (isFocused) {
+        BorderStroke(
+            width = 3.dp,
+            brush = Brush.linearGradient(listOf(GoldOuterHalo, BrightGoldFocus, LuxuryGold))
+        )
+    } else {
+        BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.3f))
+    }
+
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = if (isFocused) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        border = border,
+        tonalElevation = if (isFocused) 8.dp else 2.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .focusable(interactionSource = interactionSource)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (isFocused) GoldOuterHalo else MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = if (isFocused) GoldOuterHalo else MaterialTheme.colorScheme.onSurface
                 )
             }
             Spacer(modifier = Modifier.height(14.dp))

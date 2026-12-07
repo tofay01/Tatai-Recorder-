@@ -120,4 +120,17 @@
     <string name="a11y_dialog_message">• طريقة فورية (تعمل مباشرة): اضغط Vol+ ثم Vol- بسرعة في الريموت لإيقاف وحفظ التسجيل في أي وقت.\n• الإيقاف بزر OK: فعّل «إيقاف التسجيل بزر OK - Tatai» في إمكانية الوصول (في أندرويد 13+ افتح معلومات التطبيق أولاً ← ⋮ ← السماح بالإعدادات المقيدة).</string>
     <string name="a11y_dialog_grant">تفعيل من إمكانية الوصول</string>
     <string name="a11y_dialog_skip">متابعة (استخدام Vol+ / Vol-)</string>
+
+    <!-- About, Usage & Developer -->
+    <string name="about_app_title">تعريف التطبيق</string>
+    <string name="about_app_description">تطبيق Tatai Recorder هو استوديو احترافي لتسجيل شاشة التلفاز وصناديق الأندرويد (TV Box) بجودة عالية وسلاسة تامة. يتيح لك تسجيل القنوات والتطبيقات والشروحات مع تحكم متوافق بالكامل مع ريموت التلفاز، وحفظ مباشر في ذاكرة الجهاز أو فلاش USB بواجهات عربية وفرنسية وإنجليزية.</string>
+    <string name="how_to_use_title">طريقة الاستخدام</string>
+    <string name="how_to_use_step_1">1. اختر الدقة ومعدل الإطارات والصوت ومكان الحفظ (داخلي أو USB) من الاستوديو أو الإعدادات.</string>
+    <string name="how_to_use_step_2">2. اضغط على بدء تسجيل الشاشة؛ وخلال العد التنازلي (5 ثوانٍ) يختفي التطبيق تلقائياً لتفتح أي قناة أو تطبيق تريد تصويره.</string>
+    <string name="how_to_use_step_3">3. لإيقاف التسجيل وحفظه من أي شاشة: اضغط Vol+ ثم Vol- بسرعة في الريموت، أو اضغط مطولاً على OK (عند تفعيله)، أو استخدم زر Stop أعلى اليسار.</string>
+    <string name="how_to_use_step_4">4. شاهد الفيديوهات المحفوظة أو شاركها أو أدرها في أي وقت من تبويب التسجيلات.</string>
+    <string name="developer_section_title">مطور التطبيق والإصدار</string>
+    <string name="developer_label">اسم المطور</string>
+    <string name="developer_name">abdellatif Tatai</string>
+    <string name="copyright_version_text">© جميع الحقوق محفوظة • نسخة 2027</string>
 </resources>

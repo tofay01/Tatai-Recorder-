@@ -120,4 +120,17 @@
     <string name="a11y_dialog_message">• Built-in (Ready Now): Press Vol+ then Vol- quickly on your remote to stop &amp; save anytime.\n• Hold OK: Enable "Tatai Recorder Remote Stop" in Accessibility. On Android 13+, first open App Info → ⋮ menu → Allow restricted settings.</string>
     <string name="a11y_dialog_grant">Enable in Accessibility</string>
     <string name="a11y_dialog_skip">Continue (Use Vol+ / Vol-)</string>
+
+    <!-- About, Usage & Developer -->
+    <string name="about_app_title">About Tatai Recorder</string>
+    <string name="about_app_description">Tatai Recorder is a dedicated screen recording studio designed specifically for Android TV and TV Boxes. It lets you capture channels, apps, and tutorials in smooth Full HD or HD quality with remote-friendly controls, USB or internal storage support, and full Arabic, French, and English interfaces.</string>
+    <string name="how_to_use_title">How to Use</string>
+    <string name="how_to_use_step_1">1. Adjust resolution, frame rate, audio, and save folder (Internal or USB) in Studio or Settings.</string>
+    <string name="how_to_use_step_2">2. Press Start Screen Recording — during the 5-second countdown, the app minimizes automatically so you can open any TV app or channel.</string>
+    <string name="how_to_use_step_3">3. Stop &amp; save anytime by pressing Vol+ then Vol- quickly on your remote, holding OK (when Hold OK is active), or pressing Stop in the top-left HUD.</string>
+    <string name="how_to_use_step_4">4. Watch, share, or manage your saved videos anytime inside the Recordings tab.</string>
+    <string name="developer_section_title">Developer &amp; Edition</string>
+    <string name="developer_label">Developer</string>
+    <string name="developer_name">abdellatif Tatai</string>
+    <string name="copyright_version_text">© All Rights Reserved • Edition 2027</string>
 </resources>
