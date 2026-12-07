@@ -18,7 +18,7 @@
     <string name="action_pause_recording">Pause</string>
     <string name="action_resume_recording">Resume</string>
     <string name="action_cancel_countdown">Cancel Countdown</string>
-    <string name="hint_remote_tip">Remote Tip: While recording another app, hold Back (or press Menu / Stop) to focus the top-left Stop button.</string>
+    <string name="hint_remote_tip">Remote Tip: While recording any TV app or channel, press and hold OK on your remote to stop &amp; save directly.</string>
 
     <!-- Quick Spec Summary -->
     <string name="label_resolution">Resolution</string>
@@ -77,6 +77,7 @@
 
     <!-- Messages & Errors -->
     <string name="msg_saved_success">Video saved successfully: %1$s</string>
+    <string name="msg_stopping_recording">Stopping &amp; saving recording…</string>
     <string name="msg_permission_denied">Screen capture permission was cancelled.</string>
     <string name="msg_mic_permission_needed">Microphone permission is required to record external audio.</string>
     <string name="msg_folder_selected">Save folder updated: %1$s</string>
@@ -109,13 +110,13 @@
 
     <!-- TV Remote Accessibility Stop Shortcut -->
     <string name="accessibility_service_label">Tatai Recorder Remote Stop</string>
-    <string name="accessibility_service_desc">Lets you focus the floating Stop button by holding Back or pressing Menu/Stop while recording TV apps.</string>
-    <string name="remote_shortcut_title">Remote Stop</string>
-    <string name="remote_shortcut_enabled">Hold Back Active</string>
+    <string name="accessibility_service_desc">Lets you stop and save recording directly from any TV app by pressing and holding OK on your remote.</string>
+    <string name="remote_shortcut_title">Hold OK Stop</string>
+    <string name="remote_shortcut_enabled">Hold OK Active</string>
     <string name="remote_shortcut_disabled">Tap to Enable</string>
     <string name="remote_shortcut_enable_btn">Open Accessibility Settings</string>
-    <string name="a11y_dialog_title">Enable TV Remote Stop Control</string>
-    <string name="a11y_dialog_message">Android TV keeps remote focus inside the app being recorded. Turn on "Tatai Recorder Remote Stop" in Accessibility so holding the Back button (or pressing Menu/Stop) jumps remote focus directly to the top-left Stop button anytime.</string>
+    <string name="a11y_dialog_title">Stop Recording by Holding OK</string>
+    <string name="a11y_dialog_message">Turn on "Tatai Recorder Remote Stop" in Accessibility Settings so pressing and holding the OK button on your remote stops and saves recording directly from any TV app or channel.</string>
     <string name="a11y_dialog_grant">Enable in Accessibility</string>
     <string name="a11y_dialog_skip">Continue Without It</string>
 </resources>

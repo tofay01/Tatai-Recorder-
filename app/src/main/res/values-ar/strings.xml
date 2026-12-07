@@ -18,7 +18,7 @@
     <string name="action_pause_recording">إيقاف مؤقت</string>
     <string name="action_resume_recording">استئناف</string>
     <string name="action_cancel_countdown">إلغاء العد التنازلي</string>
-    <string name="hint_remote_tip">نصيحة للريموت: أثناء تسجيل أي تطبيق أو قناة، اضغط مطولاً على زر الرجوع (Back) أو Menu لنقل التركيز مباشرة إلى زر Stop.</string>
+    <string name="hint_remote_tip">نصيحة للريموت: أثناء تسجيل أي تطبيق أو قناة، اضغط مطولاً على زر OK في الريموت لإيقاف التسجيل وحفظه مباشرة.</string>
 
     <!-- Quick Spec Summary -->
     <string name="label_resolution">الدقة</string>
@@ -77,6 +77,7 @@
 
     <!-- Messages & Errors -->
     <string name="msg_saved_success">تم حفظ الفيديو بنجاح: %1$s</string>
+    <string name="msg_stopping_recording">جاري إيقاف التسجيل وحفظ الفيديو…</string>
     <string name="msg_permission_denied">تم إلغاء إذن التقاط الشاشة.</string>
     <string name="msg_mic_permission_needed">يلزم منح إذن الميكروفون لتسجيل الصوت الخارجي.</string>
     <string name="msg_folder_selected">تم تعيين مجلد الحفظ: %1$s</string>
@@ -108,14 +109,14 @@
     <string name="overlay_dialog_skip">متابعة التسجيل مباشرة</string>
 
     <!-- TV Remote Accessibility Stop Shortcut -->
-    <string name="accessibility_service_label">إيقاف التسجيل بالريموت - Tatai</string>
-    <string name="accessibility_service_desc">يمكّنك من نقل تركيز الريموت إلى زر Stop العائم بالضغط المطول على زر الرجوع (Back) أو Menu أثناء تسجيل التطبيقات.</string>
-    <string name="remote_shortcut_title">اختصار الريموت</string>
-    <string name="remote_shortcut_enabled">مفعل (اضغط مطولاً Back)</string>
+    <string name="accessibility_service_label">إيقاف التسجيل بزر OK - Tatai</string>
+    <string name="accessibility_service_desc">يمكّنك من إيقاف التسجيل وحفظه مباشرة من أي تطبيق أو قناة عبر الضغط المطوّل على زر OK في الريموت.</string>
+    <string name="remote_shortcut_title">إيقاف بزر OK</string>
+    <string name="remote_shortcut_enabled">مفعّل (اضغط مطولاً OK)</string>
     <string name="remote_shortcut_disabled">اضغط للتفعيل</string>
     <string name="remote_shortcut_enable_btn">فتح إعدادات إمكانية الوصول</string>
-    <string name="a11y_dialog_title">تفعيل الوصول لزر Stop بالريموت</string>
-    <string name="a11y_dialog_message">يحصر نظام Android TV تركيز الريموت داخل التطبيق المسجَّل. فعّل خدمة "إيقاف التسجيل بالريموت - Tatai" من إمكانية الوصول لتتمكن من نقل التركيز مباشرة إلى زر Stop في أعلى اليسار بالضغط المطول على Back (أو زر Menu) من أي تطبيق.</string>
+    <string name="a11y_dialog_title">إيقاف التسجيل بالضغط المطوّل على OK</string>
+    <string name="a11y_dialog_message">فعّل خدمة "إيقاف التسجيل بزر OK - Tatai" من إمكانية الوصول مرة واحدة، وبعدها يكفي الضغط المطوّل على زر OK في الريموت لإيقاف وحفظ التسجيل مباشرة من أي تطبيق أو قناة.</string>
     <string name="a11y_dialog_grant">تفعيل من الإعدادات</string>
     <string name="a11y_dialog_skip">المتابعة بدون اختصار</string>
 </resources>

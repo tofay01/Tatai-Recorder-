@@ -185,7 +185,7 @@ fun TvRecorderApp(
     fun proceedAfterOverlayCheck() {
         val enabled = RemoteControlAccessibilityService.isEnabled(activityContext)
         isRemoteAccessibilityEnabled = enabled
-        if (!enabled && !a11yPromptSkipped && Settings.canDrawOverlays(activityContext)) {
+        if (!enabled && !a11yPromptSkipped) {
             showA11yDialog = true
         } else {
             launchMediaProjectionPrompt()

@@ -110,7 +110,6 @@ class ScreenRecordService : Service() {
     private var overlayLabelView: TextView? = null
     private var overlayTimerView: TextView? = null
     private var overlayStopButton: TextView? = null
-    private var overlayPassButton: TextView? = null
     private var overlayLayoutParams: WindowManager.LayoutParams? = null
     private var overlayDotBright: Boolean = true
     private var mediaSession: MediaSession? = null
@@ -148,7 +147,6 @@ class ScreenRecordService : Service() {
                         showFloatingOverlay()
                     } else {
                         overlayRootView?.visibility = View.VISIBLE
-                        setOverlayRemoteFocusable(true)
                     }
                 }
             }
@@ -156,7 +154,6 @@ class ScreenRecordService : Service() {
                 RecordingStateHolder.isAppForeground = true
                 if (mediaRecorder != null && overlayRootView != null) {
                     overlayRootView?.visibility = View.GONE
-                    setOverlayRemoteFocusable(false)
                 }
             }
             ACTION_APP_BACKGROUND -> {
@@ -166,7 +163,6 @@ class ScreenRecordService : Service() {
                         showFloatingOverlay()
                     } else {
                         overlayRootView?.visibility = View.VISIBLE
-                        setOverlayRemoteFocusable(true)
                     }
                 }
             }
@@ -492,22 +488,11 @@ class ScreenRecordService : Service() {
         }
     }
 
-    private fun buildOverlayContainer(
-        onBackPressed: (() -> Unit)? = null
-    ): LinearLayout {
-        return object : LinearLayout(this) {
-            override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-                if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                    onBackPressed?.invoke()
-                    return true
-                }
-                return super.dispatchKeyEvent(event)
-            }
-        }.apply {
+    private fun buildOverlayContainer(): LinearLayout {
+        return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR
-            descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             isFocusable = false
             setPadding(dp(10), dp(5), dp(8), dp(5))
             background = GradientDrawable().apply {
@@ -579,9 +564,7 @@ class ScreenRecordService : Service() {
             val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
             windowManager = wm
 
-            val container = buildOverlayContainer(
-                onBackPressed = { setOverlayRemoteFocusable(false) }
-            )
+            val container = buildOverlayContainer()
 
             val redCircle = View(this).apply {
                 background = GradientDrawable().apply {
@@ -647,28 +630,8 @@ class ScreenRecordService : Service() {
                 textSize = 12f
                 setTypeface(Typeface.DEFAULT_BOLD)
                 setPadding(dp(10), dp(4), dp(10), dp(4))
-                isFocusable = true
-                isFocusableInTouchMode = true
                 isClickable = true
                 background = stopBtnBackground(focused = false)
-                setOnFocusChangeListener { _, hasFocus ->
-                    background = stopBtnBackground(focused = hasFocus)
-                    scaleX = if (hasFocus) 1.06f else 1f
-                    scaleY = if (hasFocus) 1.06f else 1f
-                }
-                setOnKeyListener { _, keyCode, event ->
-                    if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
-                        keyCode == KeyEvent.KEYCODE_ENTER ||
-                        keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
-                    ) {
-                        if (event.action == KeyEvent.ACTION_UP) {
-                            stopRecordingInternal(fromSystemStop = false)
-                        }
-                        true
-                    } else {
-                        false
-                    }
-                }
                 setOnClickListener {
                     stopRecordingInternal(fromSystemStop = false)
                 }
@@ -676,73 +639,14 @@ class ScreenRecordService : Service() {
             container.addView(stopButton)
             overlayStopButton = stopButton
 
-            fun passBtnBackground(focused: Boolean): GradientDrawable {
-                return GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = dp(14).toFloat()
-                    setColor(
-                        if (focused) Color.parseColor("#44FFFFFF")
-                        else Color.parseColor("#0DFFFFFF")
-                    )
-                    setStroke(
-                        dp(if (focused) 2 else 1),
-                        if (focused) Color.parseColor("#FFFFE17D")
-                        else Color.parseColor("#22FFFFFF")
-                    )
-                }
-            }
-
-            val passButton = TextView(this).apply {
-                text = "⇄"
-                setTextColor(Color.parseColor("#99FFFFFF"))
-                textSize = 11f
-                setPadding(dp(8), dp(4), dp(8), dp(4))
-                isFocusable = true
-                isFocusableInTouchMode = true
-                isClickable = true
-                background = passBtnBackground(focused = false)
-                setOnFocusChangeListener { _, hasFocus ->
-                    background = passBtnBackground(focused = hasFocus)
-                }
-                setOnKeyListener { _, keyCode, event ->
-                    if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
-                        keyCode == KeyEvent.KEYCODE_ENTER ||
-                        keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
-                    ) {
-                        if (event.action == KeyEvent.ACTION_UP) {
-                            setOverlayRemoteFocusable(false)
-                        }
-                        true
-                    } else {
-                        false
-                    }
-                }
-                setOnClickListener {
-                    setOverlayRemoteFocusable(false)
-                }
-            }
-            val passParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                marginStart = dp(6)
-            }
-            container.addView(passButton, passParams)
-            overlayPassButton = passButton
-
-            // Focusable by default when outside app so TV remote OK/Center stops recording immediately
-            val startFocusable = !RecordingStateHolder.isAppForeground
+            // Always non-focusable so TV D-pad controls underlying apps freely;
+            // long-press OK (via AccessibilityService) or mouse/touch stops recording.
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 overlayType(),
-                if (startFocusable) {
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                } else {
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                },
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.LEFT
@@ -750,71 +654,17 @@ class ScreenRecordService : Service() {
                 y = dp(18)
             }
 
-            if (!startFocusable) {
+            if (RecordingStateHolder.isAppForeground) {
                 container.visibility = View.GONE
             }
-            container.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-                override fun onViewAttachedToWindow(v: View) {
-                    if (RecordingStateHolder.isOverlayFocusable) {
-                        v.post {
-                            stopButton.requestFocusFromTouch()
-                            stopButton.requestFocus()
-                        }
-                    }
-                }
-
-                override fun onViewDetachedFromWindow(v: View) = Unit
-            })
 
             wm.addView(container, params)
             overlayRootView = container
             overlayLayoutParams = params
-            RecordingStateHolder.isOverlayFocusable = startFocusable
-            if (startFocusable) {
-                container.post {
-                    stopButton.requestFocusFromTouch()
-                    stopButton.requestFocus()
-                }
-                container.postDelayed({
-                    if (RecordingStateHolder.isOverlayFocusable && overlayStopButton === stopButton) {
-                        stopButton.requestFocus()
-                    }
-                }, 120L)
-            }
+            RecordingStateHolder.isOverlayFocusable = false
         } catch (_: Exception) {
             overlayRootView = null
             RecordingStateHolder.isOverlayFocusable = false
-        }
-    }
-
-    private fun setOverlayRemoteFocusable(focusable: Boolean) {
-        RecordingStateHolder.isOverlayFocusable = focusable
-        val view = overlayRootView ?: return
-        val params = overlayLayoutParams ?: return
-        try {
-            params.flags = if (focusable) {
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-            } else {
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-            }
-            windowManager?.updateViewLayout(view, params)
-            if (focusable) {
-                view.post {
-                    overlayStopButton?.requestFocusFromTouch()
-                    overlayStopButton?.requestFocus()
-                }
-                view.postDelayed({
-                    if (RecordingStateHolder.isOverlayFocusable) {
-                        overlayStopButton?.requestFocus()
-                    }
-                }, 80L)
-            } else {
-                overlayStopButton?.clearFocus()
-                overlayPassButton?.clearFocus()
-            }
-        } catch (_: Exception) {
         }
     }
 
@@ -836,7 +686,6 @@ class ScreenRecordService : Service() {
         overlayLabelView = null
         overlayTimerView = null
         overlayStopButton = null
-        overlayPassButton = null
         overlayLayoutParams = null
     }
 

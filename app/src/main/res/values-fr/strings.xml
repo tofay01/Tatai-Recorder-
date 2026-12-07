@@ -18,7 +18,7 @@
     <string name="action_pause_recording">Pause</string>
     <string name="action_resume_recording">Reprendre</string>
     <string name="action_cancel_countdown">Annuler le compte à rebours</string>
-    <string name="hint_remote_tip">Astuce télécommande : pendant l\'enregistrement d\'une application, maintenez Retour (Back) ou appuyez sur Menu/Stop pour cibler le bouton Stop.</string>
+    <string name="hint_remote_tip">Astuce télécommande : pendant l\'enregistrement, maintenez le bouton OK enfoncé pour arrêter et sauvegarder directement.</string>
 
     <!-- Quick Spec Summary -->
     <string name="label_resolution">Résolution</string>
@@ -77,6 +77,7 @@
 
     <!-- Messages & Errors -->
     <string name="msg_saved_success">Vidéo enregistrée avec succès : %1$s</string>
+    <string name="msg_stopping_recording">Arrêt et sauvegarde de la vidéo…</string>
     <string name="msg_permission_denied">L\'autorisation de capture d\'écran a été annulée.</string>
     <string name="msg_mic_permission_needed">L\'autorisation du microphone est requise pour enregistrer l\'audio externe.</string>
     <string name="msg_folder_selected">Dossier de sauvegarde mis à jour : %1$s</string>
@@ -108,14 +109,14 @@
     <string name="overlay_dialog_skip">Continuer sans superposition</string>
 
     <!-- TV Remote Accessibility Stop Shortcut -->
-    <string name="accessibility_service_label">Arrêt télécommande Tatai</string>
-    <string name="accessibility_service_desc">Permet de placer le focus de la télécommande sur le bouton Stop flottant en maintenant Retour ou en appuyant sur Menu/Stop.</string>
-    <string name="remote_shortcut_title">Raccourci Stop</string>
-    <string name="remote_shortcut_enabled">Maintenir Retour actif</string>
+    <string name="accessibility_service_label">Arrêt par bouton OK - Tatai</string>
+    <string name="accessibility_service_desc">Permet d\'arrêter et de sauvegarder l\'enregistrement directement depuis n\'importe quelle application TV en maintenant OK enfoncé.</string>
+    <string name="remote_shortcut_title">Arrêt (OK long)</string>
+    <string name="remote_shortcut_enabled">Appui long OK actif</string>
     <string name="remote_shortcut_disabled">Appuyer pour activer</string>
     <string name="remote_shortcut_enable_btn">Ouvrir Accessibilité</string>
-    <string name="a11y_dialog_title">Activer le contrôle Stop par télécommande</string>
-    <string name="a11y_dialog_message">Android TV garde le focus de la télécommande dans l\'application enregistrée. Activez « Arrêt télécommande Tatai » dans Accessibilité pour déplacer instantanément le focus sur le bouton Stop en haut à gauche en maintenant Retour (Back) ou via Menu.</string>
+    <string name="a11y_dialog_title">Arrêter l\'enregistrement en maintenant OK</string>
+    <string name="a11y_dialog_message">Activez « Arrêt par bouton OK - Tatai » dans Accessibilité une seule fois : il vous suffira ensuite de maintenir le bouton OK de la télécommande pour arrêter et sauvegarder la vidéo depuis n\'importe quelle application.</string>
     <string name="a11y_dialog_grant">Activer dans Accessibilité</string>
     <string name="a11y_dialog_skip">Continuer sans raccourci</string>
 </resources>
